@@ -83,11 +83,14 @@
 - **The shopping list**: everything on the shelf added up per size, minus the loose sleeves in the drawer, in packs of
   the size you buy.
 
-**The rules referee**
+**The rulebook and the rules referee**
 
-- Upload a game's **rulebook PDF** (kept on your server) and ask. Gemini reads the PDF with the question and answers
-  **only from it**, briefly, in the language you asked in, with **the page and section**: tap it to open the PDF there.
-  It says so when the rulebook doesn't settle it. Follow-ups ("e se…") know the last questions.
+- Upload a game's **rulebook PDF** (kept on your server) and **read it in the app** from the game's page: the pages one
+  under the other, a page counter and zoom that float at the bottom, and a **search** through the whole book (accents
+  and case don't matter) that lists the pages and marks the word on them. Works the same on the phone.
+- And ask: Gemini reads the PDF with the question and answers **only from it**, briefly, in the language you asked in,
+  with **the page and section**: tap it to open the rulebook at that page. It says so when the rulebook doesn't settle
+  it. Follow-ups ("e se…") know the last questions.
 
 **Everywhere**
 
@@ -194,7 +197,9 @@ Kardia and Obol use works) and update. The model is `gemini-3.8-flash` unless `T
   Files API and reused for two days.
 - Answers come back as JSON (answer, whether the rulebook settled it, page and section) and are kept with the
   question, so the thread is there next time.
-- Without a key, rulebooks can still be uploaded and opened; the chat waits for the key.
+- Without a key, rulebooks can still be uploaded and read; the chat waits for the key.
+- The reader is [pdf.js](https://mozilla.github.io/pdf.js/) (Apache 2.0), served from `wwwroot/lib/pdfjs`, so it needs
+  nothing from the internet.
 
 ## BoardGameGeek
 

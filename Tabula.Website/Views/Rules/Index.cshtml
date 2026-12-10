@@ -66,7 +66,7 @@
                 </div>
                 @if (t.HasRulebook)
                 {
-                    <a class="btn ghost small" href="/rules/@t.GameId/rulebook.pdf" target="_blank" rel="noopener">@Icons.Get("external")Abrir PDF</a>
+                    <a class="btn ghost small" href="/games/@t.GameId/rulebook">@Icons.Get("book")Ler o livro</a>
                     <form method="post" action="/rules/rulebook/delete" data-confirm="Retirar o livro de regras de @t.GameName? As perguntas ficam.">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="gameId" value="@t.GameId" />
@@ -109,7 +109,7 @@
                     <div class="bubble q">@q.Question</div>
                     <div class="bubble a">@q.Answer@if (q.Sources.Count > 0)
                     {<span class="sources">@foreach (var src in q.Sources)
-                    {<a class="src" href="/rules/@t.GameId/rulebook.pdf@(src.Page is { } p ? "#page=" + p : string.Empty)" target="_blank" rel="noopener">@Icons.Get("book")@(src.Page is { } pg ? $"p. {pg}" : "Livro")@(src.Section is { } sec ? " · " + sec : string.Empty)</a>}</span>}</div>
+                    {<a class="src" href="/games/@t.GameId/rulebook@(src.Page is { } p ? "?page=" + p : string.Empty)">@Icons.Get("book")@(src.Page is { } pg ? $"p. {pg}" : "Livro")@(src.Section is { } sec ? " · " + sec : string.Empty)</a>}</span>}</div>
                 }
             </div>
 

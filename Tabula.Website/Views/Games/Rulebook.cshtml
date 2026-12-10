@@ -1,0 +1,58 @@
+@model RulebookPageModel
+@{
+    // A game's rulebook, read in the app: pdf.js draws the pages one under the other (only those near the screen), with
+    // a page counter and zoom that float at the bottom and a search through the text at the top.
+    Layout = "_App";
+    var game = Model.Game;
+    ViewData["Title"] = $"Regras de {game.Name}";
+    var pdf = $"/rules/{game.Id}/rulebook.pdf";
+}
+<div class="reader" data-reader data-src="@pdf" data-page="@Model.Page" data-game="@game.Id">
+    <header class="reader-head rise">
+        <a class="back" href="/games/@game.Id">@Icons.Get("left")@game.Name</a>
+        <div class="reader-title">
+            <partial name="_Box" model="game" />
+            <div class="row-main">
+                <h1>Livro de regras</h1>
+                <span class="row-sub">@Icons.Get("pdf", "ic-inline") @(game.RulebookName ?? "Livro de regras") · <span data-pages-label>a abrir…</span></span>
+            </div>
+        </div>
+        <div class="reader-acts">
+            <form class="reader-find" data-find role="search">
+                @Icons.Get("search")
+                <input type="search" name="q" placeholder="Procurar no livro" aria-label="Procurar no livro de regras" autocomplete="off" enterkeyhint="search" />
+            </form>
+            @if (Model.AiEnabled)
+            {
+                <a class="btn ghost" href="/rules?game=@game.Id">@Icons.Get("chat")<span>Perguntar</span></a>
+            }
+            <a class="icon-btn boxed" href="@pdf" target="_blank" rel="noopener" data-no-prefetch aria-label="Abrir o PDF original" title="Abrir o PDF original">@Icons.Get("external")</a>
+        </div>
+        <div class="reader-results" data-results hidden></div>
+    </header>
+
+    <div class="reader-doc" data-doc>
+        <div class="reader-wait" data-wait>
+            <span class="reader-spin" aria-hidden="true"></span>
+            <p class="muted">A abrir o livro de regras…</p>
+        </div>
+    </div>
+
+    <div class="reader-ctl" data-ctl hidden>
+        <button class="icon-btn" type="button" data-prev aria-label="Página anterior">@Icons.Get("left")</button>
+        <label class="reader-at">
+            <span class="sr-only">Página</span>
+            <input type="number" min="1" inputmode="numeric" data-at value="@Model.Page" />
+            <span class="muted">/ <span data-total>—</span></span>
+        </label>
+        <button class="icon-btn" type="button" data-next aria-label="Página seguinte">@Icons.Get("right")</button>
+        <span class="reader-sep" aria-hidden="true"></span>
+        <button class="icon-btn" type="button" data-zoom="-1" aria-label="Afastar">@Icons.Get("minus")</button>
+        <button class="reader-zoom" type="button" data-zoom="0" title="Ajustar à largura">100%</button>
+        <button class="icon-btn" type="button" data-zoom="1" aria-label="Aproximar">@Icons.Get("plus")</button>
+    </div>
+</div>
+
+@section Scripts {
+    <script type="module" src="~/js/rulebook.js" asp-append-version="true"></script>
+}

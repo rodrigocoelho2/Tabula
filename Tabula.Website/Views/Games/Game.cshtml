@@ -40,7 +40,14 @@
         </div>
         <div class="head-actions">
             <a class="btn" href="/plays/new?game=@game.Id">@Icons.Get("plus")Registar partida</a>
-            <a class="btn ghost" href="/rules?game=@game.Id">@Icons.Get("book")Regras</a>
+            @if (game.HasRulebook)
+            {
+                <a class="btn ghost" href="/games/@game.Id/rulebook">@Icons.Get("book")Livro de regras</a>
+            }
+            else
+            {
+                <a class="btn ghost" href="/rules?game=@game.Id">@Icons.Get("book")Regras</a>
+            }
             <a class="btn ghost" href="/games/@game.Id/edit">@Icons.Get("edit")Editar</a>
         </div>
     </div>
@@ -97,6 +104,37 @@
     </div>
 
     <div class="stack">
+        @if (game.HasRulebook)
+        {
+            <section class="card rulebook-card rise d2">
+                <a class="rulebook-cover" href="/games/@game.Id/rulebook" aria-label="Ler o livro de regras de @game.Name">@Icons.Get("book")</a>
+                <div class="row-main">
+                    <h2>Livro de regras</h2>
+                    <span class="row-sub">@Icons.Get("pdf", "ic-inline") @(game.RulebookName ?? "PDF carregado")</span>
+                    <div class="row-line">
+                        <a class="btn small" href="/games/@game.Id/rulebook">@Icons.Get("book")Ler</a>
+                        @if (Model.AiEnabled)
+                        {
+                            <a class="btn ghost small" href="/rules?game=@game.Id">@Icons.Get("chat")Perguntar</a>
+                        }
+                    </div>
+                </div>
+            </section>
+        }
+        else
+        {
+            <section class="card dashed rulebook-card rise d2">
+                <span class="rulebook-cover" aria-hidden="true">@Icons.Get("upload")</span>
+                <div class="row-main">
+                    <h2>Livro de regras</h2>
+                    <span class="row-sub">Carrega o PDF para o leres aqui@(Model.AiEnabled ? " e tirares dúvidas" : string.Empty).</span>
+                    <div class="row-line">
+                        <a class="btn ghost small" href="/rules?game=@game.Id">@Icons.Get("upload")Carregar PDF</a>
+                    </div>
+                </div>
+            </section>
+        }
+
         <section class="card rise d2">
             <div class="card-head"><h2>Como se conta</h2><span class="pill">@sheet.Name</span></div>
             @if (sheet.Style == ScoreStyle.Points)

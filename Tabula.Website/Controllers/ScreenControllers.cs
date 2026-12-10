@@ -90,6 +90,36 @@ public sealed class GamesController(TabulaClient apiClient) : WebsiteBaseControl
         return View("Game", page);
     }
 
+    /// <summary>A game's rulebook, read in the app (at a page, with ?page=N).</summary>
+    [HttpGet("/games/{id:long}/rulebook")]
+    public async Task<IActionResult> Rulebook(long id, int? page)
+    {
+        var model = Shell(new RulebookPageModel { Page = Math.Max(page ?? 1, 1) }, AppSection.Games);
+        try
+        {
+            model.Game = await Api.GameGetAsync(UserId, id);
+            if (!model.Game.HasRulebook)
+            {
+                TempData["problem"] = $"{model.Game.Name} ainda não tem livro de regras. Carrega o PDF aqui.";
+                return LocalRedirect($"/rules?game={id}");
+            }
+
+            model.AiEnabled = (await Api.HealthGetAsync()).AiEnabled;
+        }
+        catch (TabulaApiException exception) when (exception.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            TempData["problem"] = "Esse jogo já não está na tua coleção.";
+            return LocalRedirect("/games");
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or TabulaApiException)
+        {
+            model.Unavailable = exception is TabulaApiException api ? api.Message : ApiUnavailableMessage;
+            return View("~/Views/Shared/Unavailable.cshtml", model);
+        }
+
+        return View("Rulebook", model);
+    }
+
     /// <summary>Adding a game: the starter shelf, BoardGameGeek, or by hand (a BGG game or a starter game fills the form in).</summary>
     [HttpGet("/games/add")]
     public async Task<IActionResult> Add(string? tab, int? bgg, string? starter, bool wishlist = false)

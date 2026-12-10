@@ -207,7 +207,7 @@
         };
         const sourcesHtml = sources => !sources?.length ? '' :
             '<span class="sources">' + sources.map(s =>
-                `<a class="src" href="/rules/${chat.dataset.game}/rulebook.pdf${s.page ? '#page=' + s.page : ''}" target="_blank" rel="noopener">${s.page ? 'p. ' + s.page : 'Livro'}${s.section ? ' · ' + esc(s.section) : ''}</a>`).join('') + '</span>';
+                `<a class="src" href="/games/${chat.dataset.game}/rulebook${s.page ? '?page=' + s.page : ''}">${s.page ? 'p. ' + s.page : 'Livro'}${s.section ? ' · ' + esc(s.section) : ''}</a>`).join('') + '</span>';
         ask.addEventListener('submit', async e => {
             e.preventDefault();
             const question = area.value.trim();

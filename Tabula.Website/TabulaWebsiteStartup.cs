@@ -53,6 +53,11 @@ internal static class TabulaWebsiteStartup
 
         var contentTypes = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
         contentTypes.Mappings[".webmanifest"] = "application/manifest+json";
+        // The rulebook reader (pdf.js): its modules, its WebAssembly decoders and its standard fonts.
+        contentTypes.Mappings[".mjs"] = "text/javascript";
+        contentTypes.Mappings[".wasm"] = "application/wasm";
+        contentTypes.Mappings[".pfb"] = "application/octet-stream";
+        contentTypes.Mappings[".ttf"] = "font/ttf";
 
         // Static files are public (the sign-in page and the app icons need them).
         app.UseStaticFiles(new StaticFileOptions

@@ -119,6 +119,17 @@ public sealed class GamePageModel : AppPageModel
     public bool AiEnabled { get; set; }
 }
 
+/// <summary>A game's rulebook, read in the app.</summary>
+public sealed class RulebookPageModel : AppPageModel
+{
+    public GameDTO Game { get; set; } = new();
+
+    /// <summary>Gets or sets the page to open at (1 when none was asked for).</summary>
+    public int Page { get; set; } = 1;
+
+    public bool AiEnabled { get; set; }
+}
+
 /// <summary>Adding a game (starter shelf, BoardGameGeek, by hand) or changing one.</summary>
 public sealed class GameFormPageModel : AppPageModel
 {
