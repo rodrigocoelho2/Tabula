@@ -1,0 +1,185 @@
+@model LandingModel
+@using Tabula.Library.Games
+@{
+    ViewData["Title"] = "Tabula";
+    var primaryHref = Model.SignedIn ? "/" : Model.CanCreateAccount ? "/create-account" : "/sign-in";
+    var primaryText = Model.SignedIn ? "Abrir a Tabula" : Model.CanCreateAccount ? "Sentar à mesa" : "Entrar";
+    var secondaryHref = Model.SignedIn ? "/tonight" : "/sign-in";
+    var secondaryText = Model.SignedIn ? "O que jogamos hoje?" : "Já tenho conta";
+    var games = StarterShelf.All;
+    string Color(string key) => StarterShelf.Get(key)?.Color ?? "#2F6B8F";
+    var tape = new (string Game, string Result, bool Coop)[]
+    {
+        ("Splendor Duel", "Rodas 20 – 14", false), ("Sky Team", "Aterrámos em Montreal", true), ("Dune: Imperium – Uprising", "11 – 10 – 8", false),
+        ("Catan", "10 pontos ao 14.º turno", false), ("Regicide", "12 reis derrotados", true), ("Duel for Cardia", "5 anéis a 3", false),
+        ("The Old King's Crown", "Influência 21", false), ("The Lord of the Rings: Fate of the Fellowship", "O Anel foi destruído", true),
+        ("Trio", "3 trios num turno", false), ("Covenant", "Glória 94", false),
+    };
+    // Pips of a die face on a 3×3 grid (1 = top left … 9 = bottom right).
+    int[][] pips = [[5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
+    string[] faces = ["f1", "f2", "f3", "f4", "f5", "f6"];
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/public.css" asp-append-version="true" />
+}
+
+<div class="lp" data-landing>
+    <header class="lp-top">
+        <a class="brand" href="/">@Icons.Logo(34)Tabula</a>
+        <nav class="row-line">
+            @if (Model.SignedIn)
+            {
+                <a class="btn small" href="/">Abrir a Tabula @Icons.Get("arrow")</a>
+            }
+            else
+            {
+                <a class="btn ghost small" href="/sign-in">Entrar</a>
+                @if (Model.CanCreateAccount)
+                {
+                    <a class="btn small desk-only" href="/create-account">Começar</a>
+                }
+            }
+        </nav>
+    </header>
+
+    <section class="felt">
+        <div class="felt-glow" aria-hidden="true"></div>
+        <div class="felt-grid" aria-hidden="true"></div>
+
+        <div class="felt-copy">
+            <span class="felt-badge reveal" style="--d: 0"><span class="pulse"></span>Self-hosted · partidas · regras com Gemini</span>
+            <h1 class="felt-title" aria-label="Cada partida contada. Cada regra à mão.">
+                <span class="w" style="--d: 1">Cada</span> <span class="w" style="--d: 2">partida</span> <span class="w" style="--d: 3">contada.</span>
+                <span class="w shine" style="--d: 5">Cada</span> <span class="w shine" style="--d: 6">regra</span> <span class="w shine" style="--d: 7">à</span> <span class="w shine" style="--d: 8">mão.</span>
+            </h1>
+            <p class="felt-lead reveal" style="--d: 10">A Tabula guarda a tua coleção de jogos de tabuleiro no teu servidor: quem ganhou cada partida, a folha de pontuação de cada jogo, o frente a frente de sempre, o que jogar esta noite, os sleeves que faltam e um árbitro que responde pelo livro de regras.</p>
+            <div class="row-line reveal" style="--d: 11">
+                <a class="btn big-btn" href="@primaryHref">@primaryText @Icons.Get("arrow")</a>
+                <a class="btn ghost big-btn" href="@secondaryHref">@secondaryText</a>
+            </div>
+            <ul class="felt-proof reveal" style="--d: 12">
+                <li>@Icons.Get("trophy")<span><b>Folhas de pontuação</b> que somam sozinhas</span></li>
+                <li>@Icons.Get("swords")<span><b>Frente a frente</b> jogo a jogo</span></li>
+                <li>@Icons.Get("book")<span><b>Regras</b> com a página do livro</span></li>
+            </ul>
+        </div>
+
+        <div class="felt-stage" aria-hidden="true" data-stage>
+            <div class="ring"></div>
+            <div class="die-tilt" data-tilt>
+                <div class="die">
+                    @for (var f = 0; f < 6; f++)
+                    {
+                        <div class="face @faces[f]">
+                            @for (var cell = 1; cell <= 9; cell++)
+                            {
+                                <i class="@(pips[f].Contains(cell) ? "pip" : null)"></i>
+                            }
+                        </div>
+                    }
+                    <div class="core"></div>
+                </div>
+            </div>
+            <div class="die-shadow"></div>
+
+            <div class="orbit o1"><div class="orb-y"><div class="orb-chip"><span class="gt sm" style="--gc:@Color("splendor-duel")">SD</span><span>Splendor Duel <b class="win">Rodas 20–14</b></span></div></div></div>
+            <div class="orbit o2"><div class="orb-y"><div class="orb-chip"><span class="gt sm" style="--gc:@Color("sky-team")">ST</span><span>Sky Team <b class="good">aterrámos</b></span></div></div></div>
+            <div class="orbit o3"><div class="orb-y"><div class="orb-chip"><span class="gt sm" style="--gc:@Color("dune-uprising")">DI</span><span>Dune <b class="win">11 PV</b></span></div></div></div>
+
+            <div class="score-card">
+                <div class="row-line" style="justify-content: space-between">
+                    <span class="eyebrow">Partidas este ano</span>
+                    <span class="live"><i></i>à mesa</span>
+                </div>
+                <div class="score-num" data-count-to="47">47</div>
+                <div class="mini-months">
+                    @foreach (var h in new[] { 30, 42, 18, 55, 38, 62, 48, 70, 44, 82, 58, 96 })
+                    {
+                        <i style="--h:@h%"></i>
+                    }
+                </div>
+                <div class="row-line" style="gap: 6px">
+                    <span class="pill accent">56% vitórias</span>
+                    <span class="pill">Splendor Duel · 12</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="tape" aria-label="Últimas partidas">
+        <div class="tape-track">
+            @for (var round = 0; round < 2; round++)
+            {
+                foreach (var (game, result, coop) in tape)
+                {
+                    <span class="tape-item" aria-hidden="@(round == 1 ? "true" : null)"><span class="gt sm" style="--gc:@(games.FirstOrDefault(g => g.Name == game)?.Color ?? "#2F6B8F")">@Fmt.Abbr(game)</span><b>@game</b><span class="@(coop ? "good" : "win")">@result</span></span>
+                }
+            }
+        </div>
+    </div>
+
+    <section class="feats">
+        <article class="feat reveal-on" data-reveal>
+            <div class="art art-sheet">
+                <div class="sheet-line"><span>Cidades</span><span class="step">−</span><b class="tick t1">3</b><span class="step">+</span></div>
+                <div class="sheet-line"><span>Estrada</span><span class="step">−</span><b class="tick t2">1</b><span class="step">+</span></div>
+                <div class="sheet-line"><span>Aldeias</span><span class="step">−</span><b class="tick t3">2</b><span class="step">+</span></div>
+                <div class="sheet-total"><span>Total</span><b>10</b><span class="crowned">@Icons.Get("crown")</span></div>
+            </div>
+            <h3>A folha que soma por ti</h3>
+            <p>Catan, Splendor, Dune, Sagrada… cada jogo com as suas categorias. Tocas no + e a Tabula soma, marca quem ganhou e guarda a duração com o cronómetro.</p>
+        </article>
+        <article class="feat reveal-on" data-reveal>
+            <div class="art art-pick">
+                <span class="pick-tile p1" style="--gc:@Color("catan")">CA</span>
+                <span class="pick-tile p2" style="--gc:@Color("splendor")">SP</span>
+                <span class="pick-tile p3" style="--gc:@Color("sky-team")">ST</span>
+                <span class="pick-badge">94% match</span>
+            </div>
+            <h3>O que jogamos hoje?</h3>
+            <p>Quantos são, quanto tempo há, o que apetece. A Tabula escolhe da tua prateleira e puxa pelos jogos que estão há mais tempo à espera.</p>
+        </article>
+        <article class="feat reveal-on" data-reveal>
+            <div class="art art-rules">
+                <div class="mini-bubble q">Posso ter mais de 10 fichas?</div>
+                <div class="mini-bubble a"><span class="type">Não: no fim do turno devolves até ficares com 10.</span><span class="page-chip">@Icons.Get("book")p. 7</span></div>
+            </div>
+            <h3>Um árbitro que leu o livro</h3>
+            <p>Carregas o PDF das regras e perguntas. O Gemini responde só com o que lá está, e diz-te a página para tirar a dúvida na hora.</p>
+        </article>
+        <article class="feat reveal-on" data-reveal>
+            <div class="art art-sleeves">
+                <span class="card-s c1"></span><span class="card-s c2"></span><span class="card-s c3"></span>
+                <span class="sleeve-s"></span>
+                <span class="packs-tag">3×100 · 63,5 × 88</span>
+            </div>
+            <h3>Sleeves sem contas de cabeça</h3>
+            <p>As cartas de cada jogo por tamanho, o que já está protegido e o que tens na gaveta. No fim, quantos pacotes comprar.</p>
+        </article>
+    </section>
+
+    <section class="nas reveal-on" data-reveal>
+        <div class="nas-copy">
+            <span class="empty-ico">@Icons.Get("server")</span>
+            <h2>No teu servidor. <span class="win">À tua mesa.</span></h2>
+            <p>Um <span class="mono">docker compose up</span> no NAS: a base de dados, o motor e a app. As partidas e os livros de regras ficam contigo, e a app instala-se no telemóvel a partir do browser.</p>
+        </div>
+        <div class="term">
+            <div class="term-bar"><i></i><i></i><i></i><span>tabula — nas</span></div>
+            <pre><span class="t l1"><b>$</b> git clone github.com/rodrigocoelho2/Tabula &amp;&amp; cd Tabula</span>
+<span class="t l2"><b>$</b> docker compose up -d --build</span>
+<span class="t l3 ok">✔ tabula-db-deploy   base de dados em dia</span>
+<span class="t l4 ok">✔ tabula-webapi      Gemini ligado</span>
+<span class="t l5 ok">✔ tabula-website     http://nas:5104</span><span class="caret"></span></pre>
+        </div>
+    </section>
+
+    <footer class="lp-foot">
+        <span>@Icons.Logo(22) Tabula @AppPageModel.CurrentVersion · self-hosted</span>
+        <span class="muted">Os nomes dos jogos pertencem às editoras. Os resultados acima são exemplos.</span>
+    </footer>
+</div>
+
+@section Scripts {
+    <script src="~/js/landing.js" asp-append-version="true"></script>
+}

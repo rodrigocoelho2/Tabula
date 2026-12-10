@@ -1,0 +1,156 @@
+@model HomePageModel
+@{
+    Layout = "_App";
+    ViewData["Title"] = "Tabula";
+    var stats = Model.Stats;
+    var owned = Model.Shelf.Games.Where(static g => g.Status == GameStatus.Owned).ToList();
+    var hour = Clock.Now.Hour;
+    var hello = hour < 6 ? "Boa noite" : hour < 13 ? "Bom dia" : hour < 20 ? "Boa tarde" : "Boa noite";
+    var rival = stats.Rivals.FirstOrDefault();
+    var maxPlays = Math.Max(1, stats.MostPlayed.Select(static g => g.Plays).DefaultIfEmpty(0).Max());
+}
+
+@if (Model.Shelf.Games.Count == 0)
+{
+    <section class="page-head rise">
+        <div>
+            <p class="eyebrow">@hello, @Model.UserName</p>
+            <h1>Começa pela tua prateleira</h1>
+            <p>Estes jogos já vêm preenchidos: jogadores, duração, como se pontuam e as cartas para os sleeves. Tira o visto aos que não tens.</p>
+        </div>
+    </section>
+    <form class="card rise d1" method="post" action="/games/starter">
+        @Html.AntiForgeryToken()
+        <div class="starter stagger">
+            @foreach (var game in Model.Starters)
+            {
+                <label>
+                    <input type="checkbox" name="keys" value="@game.Key" checked />
+                    <partial name="_Tile" model="@((game.Name, game.Color, (string?)null, "sm"))" />
+                    <span class="row-main"><span class="row-title">@game.Name</span><span class="row-sub">@Fmt.Players(game.MinPlayers, game.MaxPlayers) · @Fmt.Minutes(game.MinMinutes, game.MaxMinutes)</span></span>
+                </label>
+            }
+        </div>
+        <div class="row-line">
+            <button class="btn big" type="submit">@Icons.Get("check")Pôr na prateleira</button>
+            <a class="btn ghost big" href="/games/add?tab=manual">Adicionar outro jogo</a>
+        </div>
+    </form>
+    return;
+}
+
+<section class="page-head rise">
+    <div>
+        <p class="eyebrow">@hello, @Model.UserName</p>
+        <h1>A tua mesa</h1>
+    </div>
+    <div class="head-actions">
+        <a class="btn ghost" href="/plays">@Icons.Get("list")Partidas</a>
+        <a class="btn" href="/plays/new">@Icons.Get("plus")Registar partida</a>
+    </div>
+</section>
+
+<div class="home">
+    <div class="home-col">
+        <a class="tonight-hero rise d1" href="/tonight">
+            <span class="eyebrow">Noite de jogos</span>
+            <h2>O que jogamos hoje?</h2>
+            <p>Diz quantos são e quanto tempo há. A Tabula escolhe da tua prateleira, e dá prioridade ao que está há mais tempo à espera.</p>
+            <div class="chips">
+                <span class="pill">2 jogadores</span>
+                <span class="pill">~45 min</span>
+                <span class="pill ink">Sugerir @Icons.Get("arrow")</span>
+            </div>
+            <svg class="meeple" viewBox="0 0 64 64" aria-hidden="true"><path fill="#10261F" d="M32 4c6 0 10 5 10 10s-3 8-3 8 14 3 20 8c3 3 1 7-3 7H44l6 20c1 3-1 5-4 5H38l-6-14-6 14h-8c-3 0-5-2-4-5l6-20H8c-4 0-6-4-3-7 6-5 20-8 20-8s-3-3-3-8 4-10 10-10z" /></svg>
+        </a>
+
+        <div class="tiles rise d2">
+            <a class="tile" href="/stats"><span class="tile-num" data-count="@stats.Plays">@stats.Plays</span><span class="tile-label">partidas em @Clock.Today.Year</span></a>
+            <a class="tile" href="/games"><span class="tile-num" data-count="@owned.Count">@owned.Count</span><span class="tile-label">jogos na coleção</span></a>
+            <a class="tile" href="/games?sort=plays"><span class="tile-num @(stats.NeverPlayed.Count > 0 ? "bad" : string.Empty)" data-count="@stats.NeverPlayed.Count">@stats.NeverPlayed.Count</span><span class="tile-label">ainda por estrear</span></a>
+        </div>
+
+        <section class="stack rise d3">
+            <div class="section-head">
+                <h2>Últimas partidas</h2>
+                <a class="link" href="/plays">Ver tudo</a>
+            </div>
+            @if (stats.Recent.Count == 0)
+            {
+                <div class="empty inline">
+                    <span class="empty-ico">@Icons.Get("dice")</span>
+                    <p class="soft">Ainda não há partidas. Na próxima vez que jogarem, regista-a: a Tabula soma os pontos e guarda quem ganhou.</p>
+                    <a class="btn" href="/plays/new">@Icons.Get("plus")Registar a primeira</a>
+                </div>
+            }
+            else
+            {
+                <div class="rows">
+                    @foreach (var play in stats.Recent)
+                    {
+                        <partial name="_PlayRow" model="play" />
+                    }
+                </div>
+            }
+        </section>
+
+        @if (stats.Forgotten is { } forgotten)
+        {
+            <a class="forgotten rise d4" href="/games/@forgotten.Id">
+                <partial name="_Tile" model="@((forgotten.Name, forgotten.Color, forgotten.ImageUrl, "md"))" />
+                @if (forgotten.DaysSince is { } days)
+                {
+                    <p><b>@forgotten.Name</b> não sai da prateleira há @days dias. Hoje é dia?</p>
+                }
+                else
+                {
+                    <p><b>@forgotten.Name</b> ainda está por estrear. Hoje é dia?</p>
+                }
+            </a>
+        }
+    </div>
+
+    <div class="home-col">
+        @if (rival is not null && stats.Me is not null)
+        {
+            <a class="card rival rise d2" href="/stats">
+                <div class="card-head"><h2>Frente a frente</h2><span class="pill">@Clock.Today.Year</span></div>
+                <div class="rival-score">
+                    <div class="side" style="--c:@Model.Stats.Players.First(p => p.IsMe).Color"><span>@stats.Me.Name</span><b>@rival.MyWins</b></div>
+                    <div class="mid">@Fmt.Plural(rival.Plays, "partida", "partidas")</div>
+                    <div class="side" style="--c:@rival.Color"><span>@rival.Name</span><b>@rival.TheirWins</b></div>
+                </div>
+                <div class="duel-bar"><i style="--c:@Model.Stats.Players.First(p => p.IsMe).Color; --f:@Math.Max(rival.MyWins, 1)"></i><i style="--c:@rival.Color; --f:@Math.Max(rival.TheirWins, 1)"></i></div>
+            </a>
+        }
+
+        <section class="card rise d3">
+            <div class="card-head"><h2>Mais jogados</h2><a class="link" href="/stats?tab=games">Stats</a></div>
+            @if (stats.MostPlayed.Count == 0)
+            {
+                <p class="muted">Aparecem aqui quando houver partidas.</p>
+            }
+            else
+            {
+                <div class="ranked">
+                    @foreach (var game in stats.MostPlayed.Take(5))
+                    {
+                        <div>
+                            <div class="top"><span>@game.Name</span><span>@game.Plays</span></div>
+                            <div class="bar"><i style="--w:@Fmt.Inv(100.0 * game.Plays / maxPlays)%; --c:@game.Color"></i></div>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+
+        <section class="card rise d4">
+            <div class="card-head"><h2>Atalhos</h2></div>
+            <div class="rows">
+                <a class="row" href="/rules"><span class="gt sm" style="--gc:#3B3F6B">@Icons.Get("book")</span><div class="row-main"><span class="row-title">Dúvida de regras?</span><span class="row-sub">Pergunta ao livro de regras de qualquer jogo</span></div></a>
+                <a class="row" href="/sleeves"><span class="gt sm" style="--gc:#7C6A2A">@Icons.Get("sleeve")</span><div class="row-main"><span class="row-title">Sleeves</span><span class="row-sub">O que falta proteger e o que comprar</span></div></a>
+                <a class="row" href="/games/add"><span class="gt sm" style="--gc:#2E7D8C">@Icons.Get("plus")</span><div class="row-main"><span class="row-title">Adicionar um jogo</span><span class="row-sub">Da lista, do BoardGameGeek ou à mão</span></div></a>
+            </div>
+        </section>
+    </div>
+</div>

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Unit tests: the score sheets and who wins, the stats and the head-to-head, tonight's pick, the sleeves
+       shopping list, the starter shelf, reading Gemini's answers, passwords and the SDK contract. No database, no network. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tabula.Library\Tabula.Library.csproj" />
+    <ProjectReference Include="..\Tabula.Sdk\Tabula.Sdk.csproj" />
+    <ProjectReference Include="..\Tabula.WebApi\Tabula.WebApi.csproj" />
+    <ProjectReference Include="..\Tabula.Website\Tabula.Website.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,167 @@
+@model GameFormPageModel
+@using Tabula.Library.Games
+@using Tabula.Library.Scoring
+@{
+    Layout = "_App";
+    ViewData["Narrow"] = true;
+    var f = Model.Form;
+    ViewData["Title"] = Model.IsNew ? "Adicionar jogo" : "Editar " + f.Name;
+    var wishlist = f.Status == GameStatus.Wishlist;
+    var q = wishlist ? "&wishlist=true" : string.Empty;
+    string? Tab(string t) => Model.Tab == t ? "page" : null;
+}
+<a class="back rise" href="@(Model.IsNew ? (wishlist ? "/wishlist" : "/games") : $"/games/{f.Id}")">@Icons.Get("left")@(Model.IsNew ? "Os teus jogos" : f.Name)</a>
+<section class="page-head rise">
+    <div>
+        <h1>@(Model.IsNew ? (wishlist ? "Adicionar à wishlist" : "Adicionar jogo") : "Editar jogo")</h1>
+        @if (Model.IsNew)
+        {
+            <p>Da lista já preenchida, do BoardGameGeek, ou à mão.</p>
+        }
+    </div>
+</section>
+
+@if (Model.IsNew)
+{
+    <nav class="seg rise d1" aria-label="Como adicionar">
+        <a href="/games/add?tab=starter@(q)" aria-current="@Tab("starter")">Da lista</a>
+        <a href="/games/add?tab=bgg@(q)" aria-current="@Tab("bgg")">BoardGameGeek</a>
+        <a href="/games/add?tab=manual@(q)" aria-current="@Tab("manual")">À mão</a>
+    </nav>
+}
+
+@if (Model.IsNew && Model.Tab == "starter")
+{
+    <form class="card rise d2" method="post" action="/games/starter">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="wishlist" value="@(wishlist ? "true" : "false")" />
+        <p class="muted">Jogos que a Tabula já conhece, com jogadores, duração, folha de pontuação e cartas para os sleeves. Marca os que queres pôr na @(wishlist ? "wishlist" : "prateleira").</p>
+        <div class="starter">
+            @foreach (var game in StarterShelf.All)
+            {
+                var have = Model.Have.Contains(game.Key) || Model.Have.Contains(game.Name);
+                <label class="@(have ? "have" : null)">
+                    <input type="checkbox" name="keys" value="@game.Key" disabled="@have" />
+                    <partial name="_Tile" model="@((game.Name, game.Color, (string?)null, "sm"))" />
+                    <span class="row-main"><span class="row-title">@game.Name</span><span class="row-sub">@(have ? "Já tens" : $"{Fmt.Players(game.MinPlayers, game.MaxPlayers)} · {Fmt.Minutes(game.MinMinutes, game.MaxMinutes)}")</span></span>
+                </label>
+            }
+        </div>
+        <div class="row-line">
+            <button class="btn" type="submit">@Icons.Get("check")Adicionar os marcados</button>
+            <span class="muted small">Queres mudar algo antes? Usa "À mão" depois de escolher.</span>
+        </div>
+    </form>
+}
+else if (Model.IsNew && Model.Tab == "bgg")
+{
+    <section class="card rise d2" data-bgg data-wishlist="@(wishlist ? "true" : "false")">
+        @if (!Model.BggEnabled)
+        {
+            <div class="note">
+                O BoardGameGeek pede a cada aplicação um token. Cria um em <a href="https://boardgamegeek.com/applications" target="_blank" rel="noopener">boardgamegeek.com/applications</a>
+                e põe-no em <code>BGG_TOKEN</code> no <code>.env</code>. Até lá, usa a lista ou adiciona à mão.
+            </div>
+        }
+        else
+        {
+            <label class="in">
+                @Icons.Get("search")
+                <span class="sr-only">Procurar no BoardGameGeek</span>
+                <input type="search" data-bgg-q placeholder="Nome do jogo, em inglês…" autocomplete="off" autofocus />
+            </label>
+            <div class="bgg-results" data-bgg-results aria-live="polite"></div>
+            <p class="muted small">Escolhe um resultado: o formulário vem preenchido (jogadores, duração, peso, imagem) e ainda podes mudar tudo.</p>
+        }
+    </section>
+}
+else
+{
+    <form class="card form-card rise d2" method="post" action="/games">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@f.Id" />
+        <input type="hidden" name="StarterKey" value="@f.StarterKey" />
+        <input type="hidden" name="BggId" value="@f.BggId" />
+        <div class="form-grid">
+            <label class="field full">
+                <span class="label">Nome</span>
+                <input name="Name" value="@f.Name" maxlength="120" required autofocus="@(Model.IsNew && string.IsNullOrEmpty(f.Name))" />
+            </label>
+            <div class="field">
+                <span class="label">Onde fica</span>
+                <div class="seg full">
+                    <label><input type="radio" name="Status" value="Owned" checked="@(f.Status == GameStatus.Owned)" /><span>Prateleira</span></label>
+                    <label><input type="radio" name="Status" value="Wishlist" checked="@(f.Status == GameStatus.Wishlist)" /><span>Wishlist</span></label>
+                </div>
+            </div>
+            <div class="field">
+                <span class="label">Tipo</span>
+                <div class="seg full">
+                    <label><input type="radio" name="Kind" value="Competitive" checked="@(f.Kind == GameKind.Competitive)" /><span>Competitivo</span></label>
+                    <label><input type="radio" name="Kind" value="Cooperative" checked="@(f.Kind == GameKind.Cooperative)" /><span>Cooperativo</span></label>
+                </div>
+            </div>
+            <div class="field">
+                <span class="label">Jogadores</span>
+                <div class="range-pair">
+                    <input name="MinPlayers" type="number" min="1" max="20" value="@f.MinPlayers" inputmode="numeric" aria-label="Mínimo de jogadores" required />
+                    <span class="muted">a</span>
+                    <input name="MaxPlayers" type="number" min="1" max="20" value="@f.MaxPlayers" inputmode="numeric" aria-label="Máximo de jogadores" required />
+                </div>
+            </div>
+            <div class="field">
+                <span class="label">Duração (minutos)</span>
+                <div class="range-pair">
+                    <input name="MinMinutes" type="number" min="1" max="999" value="@f.MinMinutes" inputmode="numeric" aria-label="Duração mínima" required />
+                    <span class="muted">a</span>
+                    <input name="MaxMinutes" type="number" min="1" max="999" value="@f.MaxMinutes" inputmode="numeric" aria-label="Duração máxima" required />
+                </div>
+            </div>
+            <div class="field full">
+                <span class="label">Peso</span>
+                <div class="seg full">
+                    <label><input type="radio" name="Weight" value="Light" checked="@(f.Weight == GameWeight.Light)" /><span>Leve</span></label>
+                    <label><input type="radio" name="Weight" value="Medium" checked="@(f.Weight == GameWeight.Medium)" /><span>Médio</span></label>
+                    <label><input type="radio" name="Weight" value="Heavy" checked="@(f.Weight == GameWeight.Heavy)" /><span>Pesado</span></label>
+                </div>
+            </div>
+            <label class="field">
+                <span class="label">Folha de pontuação</span>
+                <select name="ScoreSheet">
+                    @foreach (var sheet in ScoreSheets.All)
+                    {
+                        <option value="@sheet.Key" selected="@(sheet.Key == (string.IsNullOrEmpty(f.ScoreSheet) ? ScoreSheets.Get(null, f.Kind).Key : f.ScoreSheet))">@sheet.Name</option>
+                    }
+                </select>
+                <span class="hint">Catan, Splendor, Dune… somam sozinhos. Os outros: pontos, só o vencedor, ou cooperativo.</span>
+            </label>
+            <div class="field">
+                <span class="label">Cor do mosaico</span>
+                <div class="color-pick">
+                    <input type="color" name="Color" value="@(string.IsNullOrEmpty(f.Color) ? "#2F6B8F" : f.Color)" aria-label="Cor" />
+                    <span class="hint">Aparece quando não há imagem.</span>
+                </div>
+            </div>
+            <label class="field">
+                <span class="label">Ano</span>
+                <input name="Year" type="number" min="1800" max="2100" value="@f.Year" inputmode="numeric" />
+            </label>
+            <label class="field">
+                <span class="label">Autor</span>
+                <input name="Designer" value="@f.Designer" maxlength="200" />
+            </label>
+            <label class="field full">
+                <span class="label">Imagem (endereço https, opcional)</span>
+                <input name="ImageUrl" type="url" value="@f.ImageUrl" maxlength="400" placeholder="https://…" />
+            </label>
+            <label class="field full">
+                <span class="label">Notas</span>
+                <textarea name="Notes" maxlength="1000" placeholder="Expansões, variantes da casa, onde está guardado…">@f.Notes</textarea>
+            </label>
+        </div>
+        <div class="row-line">
+            <button class="btn" type="submit">@Icons.Get("check")@(Model.IsNew ? "Adicionar" : "Guardar")</button>
+            <a class="btn ghost" href="@(Model.IsNew ? "/games" : $"/games/{f.Id}")">Cancelar</a>
+        </div>
+    </form>
+}

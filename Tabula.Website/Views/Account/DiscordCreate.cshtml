@@ -1,0 +1,37 @@
+@model AccountPageModel
+@* A new account with Discord: Discord already said who this is, so only the user name is left to pick. *@
+@{
+    ViewData["Title"] = "Criar conta";
+    ViewData["Tab"] = "create";
+}
+
+<div class="au">
+    <partial name="_AccountSide" model="Model" />
+
+    <main class="au-main">
+        <form class="au-form rise d1" method="post" action="/create-account/discord" autocomplete="off">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+
+            <partial name="_AccountCard" model="Model" />
+
+            <div class="au-head">
+                <h1>Quase lá</h1>
+                <p class="muted">Entraste no Discord como <b>@Model.DiscordName</b>. Escolhe um nome de utilizador para a Tabula.</p>
+            </div>
+
+            <label class="field">
+                <span class="label">Nome de utilizador</span>
+                <span class="in">
+                    @Icons.Get("user")
+                    <input name="userName" type="text" value="@Model.UserName" autocapitalize="none" spellcheck="false" pattern="[A-Za-z0-9._\-]{3,32}" required autofocus />
+                </span>
+                <small class="hint">3 a 32 letras, números, pontos, hífenes ou underscores.</small>
+            </label>
+
+            <button class="btn wide discord-btn" type="submit"><span class="discord-mark" aria-hidden="true"></span>Criar conta com o Discord</button>
+
+            <p class="au-fine">Já tens conta aqui? <a href="/sign-in">Entra com a palavra-passe</a> e liga o Discord nas Definições, para não perderes as tuas partidas.</p>
+        </form>
+    </main>
+</div>

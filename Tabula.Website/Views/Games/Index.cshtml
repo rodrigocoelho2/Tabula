@@ -1,0 +1,70 @@
+@model GamesPageModel
+@{
+    Layout = "_App";
+    ViewData["Title"] = Model.Wishlist ? "Wishlist" : "Jogos";
+    var shown = Model.Shown;
+    var owned = Model.Shelf.Games.Count(static g => g.Status == GameStatus.Owned);
+    var wished = Model.Shelf.Games.Count(static g => g.Status == GameStatus.Wishlist);
+    var sorts = new (string Key, string Name)[] { ("name", "Nome"), ("plays", "Mais jogados"), ("recent", "Jogados há menos tempo"), ("added", "Adicionados há menos tempo"), ("length", "Mais curtos") };
+    var basePath = Model.Wishlist ? "/wishlist" : "/games";
+}
+<section class="page-head rise">
+    <div>
+        <h1>@(Model.Wishlist ? "Wishlist" : "Os teus jogos")</h1>
+        <p>@(Model.Wishlist ? Fmt.Plural(wished, "jogo que queres", "jogos que queres") : $"{Fmt.Plural(owned, "jogo", "jogos")} na prateleira")</p>
+    </div>
+    <div class="head-actions">
+        <a class="btn ghost" href="/sleeves">@Icons.Get("sleeve")Sleeves</a>
+        <a class="btn" href="/games/add@(Model.Wishlist ? "?wishlist=true" : string.Empty)">@Icons.Get("plus")Adicionar jogo</a>
+    </div>
+</section>
+
+<div class="shelf-tools rise d1">
+    <nav class="seg" aria-label="Prateleira ou wishlist">
+        <a href="/games" aria-current="@(Model.Wishlist ? null : "page")">Prateleira <span class="faint">@owned</span></a>
+        <a href="/wishlist" aria-current="@(Model.Wishlist ? "page" : null)">Wishlist <span class="faint">@wished</span></a>
+    </nav>
+    <form class="row-line" method="get" action="@basePath" data-autosubmit role="search">
+        <label class="shelf-search">
+            @Icons.Get("search")
+            <span class="sr-only">Procurar</span>
+            <input name="q" type="search" value="@Model.Query" placeholder="Procurar na prateleira…" autocomplete="off" />
+        </label>
+        <label class="sr-only" for="sort">Ordenar</label>
+        <select id="sort" name="sort" style="width:auto">
+            @foreach (var (key, name) in sorts)
+            {
+                <option value="@key" selected="@(Model.Sort == key)">@name</option>
+            }
+        </select>
+    </form>
+</div>
+
+@if (shown.Count == 0)
+{
+    <section class="empty rise d2">
+        <span class="empty-ico">@Icons.Get(Model.Wishlist ? "heart" : "shelf")</span>
+        <h2>@(Model.Query is not null ? "Nada com esse nome" : Model.Wishlist ? "A wishlist está vazia" : "A prateleira está vazia")</h2>
+        <p class="soft">@(Model.Query is not null ? "Tenta outras palavras." : Model.Wishlist ? "Junta aqui os jogos que andas de olho." : "Começa pelos jogos que já tens.")</p>
+        <a class="btn" href="/games/add@(Model.Wishlist ? "?wishlist=true" : string.Empty)">@Icons.Get("plus")Adicionar jogo</a>
+    </section>
+}
+else
+{
+    <div class="shelf stagger">
+        @foreach (var game in shown)
+        {
+            <a class="box" href="/games/@game.Id">
+                <partial name="_Box" model="game" view-data='@(new ViewDataDictionary(ViewData) { { "Badges", true } })' />
+                <div>
+                    <div class="box-name">@game.Name</div>
+                    <div class="box-meta">
+                        <span>@Icons.Get("players")@(game.MinPlayers == game.MaxPlayers ? game.MinPlayers.ToString() : $"{game.MinPlayers}–{game.MaxPlayers}")</span>
+                        <span>@Icons.Get("clock")@Fmt.Minutes(game.MinMinutes, game.MaxMinutes)</span>
+                        <span>@Fmt.Weight(game.Weight)</span>
+                    </div>
+                </div>
+            </a>
+        }
+    </div>
+}

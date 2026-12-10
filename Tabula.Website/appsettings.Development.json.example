@@ -1,0 +1,9 @@
+{
+  "Website": {
+    "SetupKey": ""
+  },
+  "TabulaApi": {
+    "Url": "http://127.0.0.1:5103/",
+    "ApiKey": "devkey"
+  }
+}

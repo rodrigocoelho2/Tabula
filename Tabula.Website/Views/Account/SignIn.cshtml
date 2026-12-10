@@ -1,0 +1,64 @@
+@model AccountPageModel
+@{
+    ViewData["Title"] = "Entrar";
+    ViewData["Tab"] = "sign-in";
+}
+
+<div class="au">
+    <partial name="_AccountSide" model="Model" />
+
+    <main class="au-main">
+        <form class="au-form rise d1" method="post" action="/sign-in" autocomplete="on">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+
+            <partial name="_AccountCard" model="Model" />
+
+            <div class="au-head">
+                <h1>Bem-vindo de volta</h1>
+                <p class="muted">Entra para chegar à tua mesa.</p>
+            </div>
+
+            <label class="field">
+                <span class="label">Nome de utilizador</span>
+                <span class="in">
+                    @Icons.Get("user")
+                    <input name="userName" type="text" value="@Model.UserName" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus />
+                </span>
+            </label>
+
+            <label class="field">
+                <span class="label">Palavra-passe</span>
+                <span class="in">
+                    @Icons.Get("lock")
+                    <input id="password" name="password" type="password" autocomplete="current-password" required />
+                    <button type="button" class="password-toggle" data-for="password" aria-pressed="false" aria-label="Mostrar a palavra-passe">@Icons.Get("eye")</button>
+                </span>
+            </label>
+
+            <label class="check">
+                <input type="checkbox" name="remember" value="true" checked="@(Model.Remember ? "checked" : null)" />
+                <span>Manter a sessão <small class="muted">(@Model.RememberDays dias)</small></span>
+            </label>
+
+            <button class="btn wide" type="submit">Entrar</button>
+
+            @if (Model.DiscordEnabled)
+            {
+                <div class="au-or" aria-hidden="true"><span>ou</span></div>
+                <a class="btn wide discord-btn" href="/sign-in/discord?returnUrl=@Uri.EscapeDataString(Model.ReturnUrl)"><span class="discord-mark" aria-hidden="true"></span>Entrar com o Discord</a>
+            }
+
+            @if (Model.CanCreateAccount)
+            {
+                <p class="au-fine">Ainda sem conta? <a href="/create-account">Cria uma</a></p>
+            }
+            else
+            {
+                <p class="au-fine">Ainda sem conta? Pede a quem gere esta Tabula para abrir os registos.</p>
+            }
+        </form>
+    </main>
+</div>
+
+<partial name="_PasswordToggle" />

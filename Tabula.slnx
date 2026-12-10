@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="Tabula.Database/Tabula.Database.sqlproj" Type="42ea0dbd-9cf1-443e-919e-be9c484e4577" />
+  <Project Path="Tabula.Library/Tabula.Library.csproj" />
+  <Project Path="Tabula.Sdk/Tabula.Sdk.csproj" />
+  <Project Path="Tabula.UnitTest/Tabula.UnitTest.csproj" />
+  <Project Path="Tabula.WebApi/Tabula.WebApi.csproj" />
+  <Project Path="Tabula.Website/Tabula.Website.csproj" />
+</Solution>

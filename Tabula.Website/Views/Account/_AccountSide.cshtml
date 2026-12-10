@@ -1,0 +1,59 @@
+@model AccountPageModel
+@using Tabula.Library.Games
+@{
+    var active = (string)ViewData["Tab"]!;
+    var first = Model.IsFirstAccount && active == "create";
+
+    // The table behind the pitch: rows of game boxes in their colours (and a die now and then), sliding slowly.
+    var games = StarterShelf.All;
+    const int rows = 6;
+    const int perRow = 12;
+    string[] speeds = ["96s", "78s", "110s", "86s", "102s", "72s"];
+    string[] faces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+}
+<aside class="au-side">
+    <div class="wall" aria-hidden="true">
+        @for (var r = 0; r < rows; r++)
+        {
+            <div class="wall-row@(r % 2 == 1 ? " back" : string.Empty)" style="--speed:@speeds[r % speeds.Length]">
+                @* Every row twice in a row: sliding by half its width loops without a seam. *@
+                @for (var copy = 0; copy < 2; copy++)
+                {
+                    for (var i = 0; i < perRow; i++)
+                    {
+                        if ((i + r) % 5 == 3)
+                        {
+                            <div class="wall-tile die"><span>@faces[(i + r) % faces.Length]</span></div>
+                        }
+                        else
+                        {
+                            var game = games[((r * 5) + (i * 7)) % games.Count];
+                            <div class="wall-tile" style="--tint:@game.Color"><span>@Fmt.Abbr(game.Name)</span></div>
+                        }
+                    }
+                }
+            </div>
+        }
+    </div>
+    <div class="au-veil"></div>
+    <div class="au-copy">
+        <a class="brand big" href="/">@Icons.Logo(40)<span>Tabula</span></a>
+        <div class="au-pitch">
+            @if (first)
+            {
+                <h2 class="rise">Prepara a tua Tabula.</h2>
+                <p class="rise d1">Cria a primeira conta. É a de administrador; quem mais jogar cá em casa pode criar a sua.</p>
+            }
+            else
+            {
+                <h2 class="rise">Cada partida contada. Cada regra à mão.</h2>
+            }
+            <ul class="au-points stagger">
+                <li>As partidas e quem ganhou, com a folha de pontuação de cada jogo</li>
+                <li>O que jogar esta noite, da tua prateleira</li>
+                <li>As regras respondidas pelo livro, com a página</li>
+            </ul>
+        </div>
+        <p class="au-foot">Self-hosted · .NET 10 · SQL Server · Docker</p>
+    </div>
+</aside>

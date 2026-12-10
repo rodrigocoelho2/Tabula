@@ -1,0 +1,26 @@
+@* A game's box art: its picture, or its colour with two big letters. *@
+@model GameDTO
+<div class="box-art" style="--gc:@Model.Color" data-vt="game-@Model.Id">
+    <span class="abbr" aria-hidden="true">@Fmt.Abbr(Model.Name)</span>
+    @if (!string.IsNullOrEmpty(Model.ImageUrl))
+    {
+        <img src="@Model.ImageUrl" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" />
+    }
+    @if (ViewData["Badges"] is true)
+    {
+        <div class="badges">
+            @if (Model.PlayCount > 0)
+            {
+                <span class="pill">@Fmt.Plural(Model.PlayCount, "partida", "partidas")</span>
+            }
+            else if (Model.Status == GameStatus.Owned)
+            {
+                <span class="pill">Por estrear</span>
+            }
+            @if (Model.HasRulebook)
+            {
+                <span class="pill">@Icons.Get("book")Regras</span>
+            }
+        </div>
+    }
+</div>

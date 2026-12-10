@@ -1,0 +1,134 @@
+@model RulesPageModel
+@{
+    Layout = "_App";
+    ViewData["Title"] = Model.Thread is { } t0 ? "Regras · " + t0.GameName : "Regras";
+    var t = Model.Thread;
+    var games = Model.Shelf.Games
+        .OrderByDescending(static g => g.HasRulebook)
+        .ThenByDescending(static g => g.Status == GameStatus.Owned)
+        .ThenBy(static g => g.Name)
+        .ToList();
+    var game = t is null ? null : Model.Shelf.Games.FirstOrDefault(g => g.Id == t.GameId);
+    string Size(int bytes) => bytes >= 1024 * 1024 ? $"{bytes / 1024.0 / 1024.0:0.#} MB" : $"{Math.Max(1, bytes / 1024)} KB";
+    string[] suggestions = ["Como se prepara o jogo a 2?", "Quando acaba o jogo?", "Como se desempata?"];
+}
+<section class="page-head rise">
+    <div>
+        <h1>Regras</h1>
+        <p>Carrega o PDF do livro de regras e pergunta. A resposta vem do livro, com a página.</p>
+    </div>
+</section>
+
+@if (games.Count == 0)
+{
+    <section class="empty rise d1">
+        <span class="empty-ico">@Icons.Get("book")</span>
+        <h2>Sem jogos ainda</h2>
+        <a class="btn" href="/games/add">@Icons.Get("plus")Adicionar jogos</a>
+    </section>
+    return;
+}
+
+<div class="rules">
+    <nav class="rules-list rise d1" aria-label="Jogos">
+        @foreach (var g in games)
+        {
+            <a href="/rules?game=@g.Id" aria-current="@(t?.GameId == g.Id ? "page" : null)">
+                <partial name="_Tile" model="@((g.Name, g.Color, g.ImageUrl, "sm"))" />
+                <span>@g.Name<small class="@(g.HasRulebook ? "has" : null)">@(g.HasRulebook ? "Livro carregado" : "Sem livro de regras")</small></span>
+            </a>
+        }
+    </nav>
+
+    <div class="thread rise d2">
+        @if (t is null || game is null)
+        {
+            <div class="empty inline">
+                <span class="empty-ico">@Icons.Get("book")</span>
+                <h2>Escolhe um jogo</h2>
+                <p class="soft">Depois carregas o PDF do livro de regras (o da caixa ou o do site da editora) e já podes perguntar.</p>
+            </div>
+        }
+        else
+        {
+            <div class="rulebook-bar">
+                <partial name="_Tile" model="@((game.Name, game.Color, game.ImageUrl, "md"))" />
+                <div class="row-main">
+                    <span class="row-title">@t.GameName</span>
+                    @if (t.HasRulebook)
+                    {
+                        <span class="row-sub good">@Icons.Get("pdf", "ic-inline") @t.RulebookName · @Size(t.RulebookBytes)</span>
+                    }
+                    else
+                    {
+                        <span class="row-sub">Ainda sem livro de regras</span>
+                    }
+                </div>
+                @if (t.HasRulebook)
+                {
+                    <a class="btn ghost small" href="/rules/@t.GameId/rulebook.pdf" target="_blank" rel="noopener">@Icons.Get("external")Abrir PDF</a>
+                    <form method="post" action="/rules/rulebook/delete" data-confirm="Retirar o livro de regras de @t.GameName? As perguntas ficam.">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="gameId" value="@t.GameId" />
+                        <button class="icon-btn" type="submit" aria-label="Retirar o livro de regras" title="Retirar o livro de regras">@Icons.Get("trash")</button>
+                    </form>
+                }
+            </div>
+
+            @if (!t.HasRulebook)
+            {
+                <form class="card dashed" method="post" action="/rules/rulebook" enctype="multipart/form-data" data-upload>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="gameId" value="@t.GameId" />
+                    <div class="row-line">
+                        <span class="empty-ico">@Icons.Get("upload")</span>
+                        <div class="row-main">
+                            <b>Carrega o livro de regras</b>
+                            <span class="muted small">Um PDF até @Model.MaxMegabytes MB. Fica guardado no teu servidor; vai para o Gemini só quando perguntas.</span>
+                        </div>
+                    </div>
+                    <div class="row-line">
+                        <input type="file" name="file" accept="application/pdf,.pdf" required />
+                        <button class="btn" type="submit">@Icons.Get("upload")Carregar</button>
+                    </div>
+                </form>
+            }
+
+            @if (!Model.AiEnabled)
+            {
+                <p class="note">O assistente está desligado: põe a chave do Gemini em <code>TABULA_AI_API_KEY</code> no <code>.env</code> (a mesma do Kardia e do Obol) e reinicia o stack.</p>
+            }
+
+            <div class="chat" data-chat data-game="@t.GameId">
+                @if (t.Questions.Count == 0 && t.HasRulebook)
+                {
+                    <div class="bubble a">Pergunta o que quiseres sobre @t.GameName. Respondo só com o que está no livro, e digo-te a página.</div>
+                }
+                @foreach (var q in t.Questions)
+                {
+                    <div class="bubble q">@q.Question</div>
+                    <div class="bubble a">@q.Answer@if (q.Sources.Count > 0)
+                    {<span class="sources">@foreach (var src in q.Sources)
+                    {<a class="src" href="/rules/@t.GameId/rulebook.pdf@(src.Page is { } p ? "#page=" + p : string.Empty)" target="_blank" rel="noopener">@Icons.Get("book")@(src.Page is { } pg ? $"p. {pg}" : "Livro")@(src.Section is { } sec ? " · " + sec : string.Empty)</a>}</span>}</div>
+                }
+            </div>
+
+            @if (t.HasRulebook && Model.AiEnabled)
+            {
+                <div class="ask">
+                    <div class="chips" data-suggest>
+                        @foreach (var suggestion in suggestions)
+                        {
+                            <button class="chip round" type="button">@suggestion</button>
+                        }
+                    </div>
+                    <form data-ask>
+                        <label class="sr-only" for="question">Pergunta sobre as regras</label>
+                        <textarea id="question" name="question" rows="1" maxlength="1000" placeholder="Pergunta sobre as regras…" required></textarea>
+                        <button class="btn send" type="submit" aria-label="Enviar">@Icons.Get("arrow")</button>
+                    </form>
+                </div>
+            }
+        }
+    </div>
+</div>

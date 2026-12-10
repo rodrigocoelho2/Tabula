@@ -1,0 +1,78 @@
+@model SleevesPageModel
+@{
+    Layout = "_App";
+    ViewData["Title"] = "Sleeves";
+    var s = Model.Sleeves;
+}
+<section class="page-head rise">
+    <div>
+        <h1>Sleeves</h1>
+        <p>@(s.GamesWithCards == 0 ? "Nenhum jogo tem cartas registadas ainda." : $"{s.GamesDone} de {Fmt.Plural(s.GamesWithCards, "jogo", "jogos")} com tudo protegido.")</p>
+    </div>
+    <div class="head-actions"><a class="btn ghost" href="/games">@Icons.Get("shelf")Os teus jogos</a></div>
+</section>
+
+@if (s.GamesWithCards == 0)
+{
+    <section class="empty rise d1">
+        <span class="empty-ico">@Icons.Get("sleeve")</span>
+        <h2>Sem cartas para contar</h2>
+        <p class="soft">Em cada jogo, na secção "Cartas e sleeves", escreve quantas cartas tem e de que tamanho. Os jogos da lista já vêm com as cartas que se conhecem.</p>
+        <a class="btn" href="/games">Ir aos jogos</a>
+    </section>
+    return;
+}
+
+<div class="sleeve-grid">
+    <section class="card cream rise d1" id="sizes">
+        <span class="eyebrow">Lista de compras</span>
+        <div class="big-count"><b>@s.PacksToBuy</b><span>@(s.PacksToBuy == 1 ? "pacote para comprar" : "pacotes para comprar")</span></div>
+        @if (s.Unmeasured > 0)
+        {
+            <p class="muted small">Há @Fmt.Plural(s.Unmeasured, "carta", "cartas") por medir (sem tamanho): não entram nas contas.</p>
+        }
+        <div class="stack" style="gap:8px">
+            @foreach (var size in s.Sizes)
+            {
+                <div class="size-row">
+                    <div class="top">
+                        <div>
+                            <b>@size.Name · @size.CardText</b>
+                            <small>precisas de @size.Without sem sleeve · tens @size.OnHand na gaveta · sleeve @size.SleeveText</small>
+                        </div>
+                        <span class="packs">@(size.PacksToBuy == 0 ? "✓" : $"{size.PacksToBuy}×{size.PackSize}")</span>
+                    </div>
+                    <form method="post" action="/sleeves/stock">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="sizeKey" value="@size.SizeKey" />
+                        <label>Na gaveta<input type="number" name="onHand" min="0" max="100000" value="@size.OnHand" inputmode="numeric" /></label>
+                        <label>Por pacote<input type="number" name="packSize" min="1" max="1000" value="@size.PackSize" inputmode="numeric" /></label>
+                        <button class="btn on-cream small" type="submit">Guardar</button>
+                    </form>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="stack rise d2">
+        <h2>Por jogo</h2>
+        <div class="rows">
+            @foreach (var game in s.Games)
+            {
+                var state = game.Sleeved == 0 ? ("todo", "Por fazer") : game.Sleeved < game.Cards ? ("half", "A meio") : ("done", "Feito");
+                <a class="row" href="/games/@game.GameId#cards">
+                    <partial name="_Tile" model="@((game.Name, game.Color, game.ImageUrl, "md"))" />
+                    <div class="row-main">
+                        <span class="row-title">@game.Name</span>
+                        <span class="row-sub">@game.Sizes · @game.Sleeved / @game.Cards@(game.Unmeasured > 0 ? $" · {game.Unmeasured} por medir" : string.Empty)</span>
+                        @if (state.Item1 == "half")
+                        {
+                            <div class="bar" style="margin-top:6px"><i style="--w:@Fmt.Inv(100.0 * game.Sleeved / Math.Max(1, game.Cards))%; --c:var(--accent)"></i></div>
+                        }
+                    </div>
+                    <span class="pill state-pill @state.Item1">@state.Item2</span>
+                </a>
+            }
+        </div>
+    </section>
+</div>

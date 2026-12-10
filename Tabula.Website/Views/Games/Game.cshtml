@@ -1,0 +1,166 @@
+@model GamePageModel
+@using Tabula.Library.Sleeves
+@using System.Text.Json
+@{
+    Layout = "_App";
+    var game = Model.Game;
+    ViewData["Title"] = game.Name;
+    var sheet = Model.Sheet;
+    var competitive = Model.Plays.Where(static p => p.CoopWon is null).ToList();
+    var myWins = competitive.Count(static p => p.Seats.Any(static s => s.IsMe && s.IsWinner));
+    var mine = competitive.Count(static p => p.Seats.Any(static s => s.IsMe));
+    var best = Model.Plays.SelectMany(static p => p.Seats).Where(static s => s.Score is not null).OrderByDescending(static s => s.Score).FirstOrDefault();
+    var coopWon = Model.Plays.Count(static p => p.CoopWon == true);
+    var minutes = Model.Plays.Where(static p => p.Minutes is not null).Select(static p => p.Minutes!.Value).ToList();
+    var cardsJson = JsonSerializer.Serialize(game.Cards.Select(static c => new { label = c.Label, sizeKey = c.SizeKey, count = c.Count, sleeved = c.Sleeved }));
+    var sizes = SleeveSizes.All;
+}
+<a class="back rise" href="@(game.Status == GameStatus.Wishlist ? "/wishlist" : "/games")">@Icons.Get("left")@(game.Status == GameStatus.Wishlist ? "Wishlist" : "Os teus jogos")</a>
+
+<section class="game-hero rise d1">
+    <partial name="_Box" model="game" />
+    <div class="stack">
+        <div>
+            @if (game.Status == GameStatus.Wishlist)
+            {
+                <span class="pill accent">@Icons.Get("heart")Wishlist</span>
+            }
+            <h1>@game.Name</h1>
+            <p class="muted" style="margin-top:6px">@(game.Year is { } y ? y + " · " : string.Empty)@(game.Designer ?? "Autor por indicar")</p>
+        </div>
+        <div class="facts">
+            <span class="pill">@Icons.Get("players")@Fmt.Players(game.MinPlayers, game.MaxPlayers)</span>
+            <span class="pill">@Icons.Get("clock")@Fmt.Minutes(game.MinMinutes, game.MaxMinutes)</span>
+            <span class="pill">@Fmt.Weight(game.Weight)</span>
+            <span class="pill">@Icons.Get(game.Kind == GameKind.Cooperative ? "handshake" : "swords")@Fmt.Kind(game.Kind)</span>
+            @if (game.BggId is { } bgg)
+            {
+                <a class="pill" href="https://boardgamegeek.com/boardgame/@bgg" target="_blank" rel="noopener">BGG @Icons.Get("external")</a>
+            }
+        </div>
+        <div class="head-actions">
+            <a class="btn" href="/plays/new?game=@game.Id">@Icons.Get("plus")Registar partida</a>
+            <a class="btn ghost" href="/rules?game=@game.Id">@Icons.Get("book")Regras</a>
+            <a class="btn ghost" href="/games/@game.Id/edit">@Icons.Get("edit")Editar</a>
+        </div>
+    </div>
+</section>
+
+<div class="game-grid">
+    <div class="stack">
+        <div class="tiles rise d2">
+            <div class="tile"><span class="tile-num">@game.PlayCount</span><span class="tile-label">@(game.PlayCount == 1 ? "partida" : "partidas")</span></div>
+            @if (game.Kind == GameKind.Cooperative)
+            {
+                <div class="tile"><span class="tile-num good">@coopWon</span><span class="tile-label">vitórias da mesa</span></div>
+            }
+            else
+            {
+                <div class="tile"><span class="tile-num win">@myWins<span class="faint" style="font-size:.55em">/@mine</span></span><span class="tile-label">as tuas vitórias</span></div>
+            }
+            <div class="tile"><span class="tile-num">@(minutes.Count > 0 ? Fmt.Duration((int)minutes.Average()) : "—")</span><span class="tile-label">duração média</span></div>
+        </div>
+
+        <section class="stack rise d3">
+            <div class="section-head">
+                <h2>Partidas</h2>
+                @if (game.LastPlayedOn is { } last)
+                {
+                    <span class="muted small">Última: @Fmt.Day(last).ToLowerInvariant()</span>
+                }
+            </div>
+            @if (Model.Plays.Count == 0)
+            {
+                <div class="empty inline">
+                    <span class="empty-ico">@Icons.Get("dice")</span>
+                    <p class="soft">Ainda por estrear. Quando jogarem, regista a partida aqui.</p>
+                </div>
+            }
+            else
+            {
+                <div class="rows">
+                    @foreach (var play in Model.Plays.Take(12))
+                    {
+                        <partial name="_PlayRow" model="play" />
+                    }
+                </div>
+                @if (Model.Plays.Count > 12)
+                {
+                    <a class="link" href="/plays?game=@game.Id">Ver as @Model.Plays.Count partidas</a>
+                }
+            }
+            @if (best is not null)
+            {
+                <p class="muted small">Melhor pontuação: <b class="win">@Fmt.Score(best.Score)</b> (@best.Name)</p>
+            }
+        </section>
+    </div>
+
+    <div class="stack">
+        <section class="card rise d2">
+            <div class="card-head"><h2>Como se conta</h2><span class="pill">@sheet.Name</span></div>
+            @if (sheet.Style == ScoreStyle.Points)
+            {
+                <div class="sheet-preview">
+                    @foreach (var line in sheet.Categories)
+                    {
+                        <div><span>@line.Label</span><span class="muted">@line.Hint</span></div>
+                    }
+                </div>
+            }
+            else if (sheet.Style == ScoreStyle.Cooperative)
+            {
+                <p class="soft">Cooperativo: a mesa ganha ou perde junta@(sheet.MetricLabel is { } metric ? $", e guarda-se {metric.ToLowerInvariant()}" : string.Empty).</p>
+            }
+            else
+            {
+                <p class="soft">Sem pontos: só se regista quem ganhou.</p>
+            }
+            @if (sheet.Note is { } note)
+            {
+                <p class="note">@note</p>
+            }
+        </section>
+
+        <section class="card rise d3" id="cards">
+            <div class="card-head"><h2>Cartas e sleeves</h2><a class="link" href="/sleeves">Sleeves</a></div>
+            <p class="muted small">Cada tamanho de carta numa linha. "Com sleeve" é quantas já estão protegidas.</p>
+            <div class="cards-editor" data-cards='@cardsJson' data-game="@game.Id">
+                <div class="card-row head"><span>Cartas</span><span>Tamanho</span><span>Total</span><span>Com sleeve</span><span></span></div>
+                <div data-card-rows></div>
+                <template data-card-template>
+                    <div class="card-row">
+                        <input data-k="label" type="text" maxlength="80" placeholder="Ex.: cartas de recurso" aria-label="Que cartas" />
+                        <select data-k="sizeKey" aria-label="Tamanho">
+                            @foreach (var size in sizes)
+                            {
+                                <option value="@size.Key">@size.Name@(size.CardText.Length > 0 ? $" ({size.CardText})" : string.Empty)</option>
+                            }
+                        </select>
+                        <input data-k="count" type="number" min="1" max="5000" inputmode="numeric" aria-label="Total de cartas" />
+                        <input data-k="sleeved" type="number" min="0" max="5000" inputmode="numeric" aria-label="Com sleeve" />
+                        <button class="icon-btn" type="button" data-card-remove aria-label="Tirar esta linha">@Icons.Get("x")</button>
+                    </div>
+                </template>
+                <div class="row-line">
+                    <button class="btn ghost small" type="button" data-card-add>@Icons.Get("plus")Linha</button>
+                    <button class="btn ghost small" type="button" data-card-all>@Icons.Get("check")Tudo com sleeve</button>
+                    <button class="btn small push" type="button" data-card-save>Guardar</button>
+                </div>
+            </div>
+        </section>
+
+        @if (!string.IsNullOrWhiteSpace(game.Notes))
+        {
+            <section class="card rise d4">
+                <h2>Notas</h2>
+                <p class="notes-text">@game.Notes</p>
+            </section>
+        }
+
+        <form method="post" action="/games/@game.Id/delete" data-confirm="Apagar @game.Name e as @game.PlayCount partidas dele? Não dá para desfazer." class="rise d4">
+            @Html.AntiForgeryToken()
+            <button class="btn ghost danger-btn small" type="submit">@Icons.Get("trash")Apagar jogo</button>
+        </form>
+    </div>
+</div>

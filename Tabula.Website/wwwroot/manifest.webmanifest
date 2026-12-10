@@ -1,0 +1,29 @@
+{
+  "name": "Tabula",
+  "short_name": "Tabula",
+  "description": "As partidas, as estatísticas, os sleeves e as regras da tua coleção de jogos de tabuleiro.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#10261F",
+  "theme_color": "#10261F",
+  "icons": [
+    {
+      "src": "/img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/img/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "lang": "pt-PT"
+}

@@ -1,0 +1,112 @@
+@model TonightPageModel
+@{
+    Layout = "_App";
+    ViewData["Title"] = "O que jogamos hoje?";
+    var r = Model.Request;
+    var picks = Model.Picks.Picks;
+    var times = new (int Value, string Name)[] { (0, "Tanto faz"), (1, "< 30 min"), (2, "30–60 min"), (3, "1h ou mais") };
+    var moods = new (Mood Value, string Name, string Icon)[] { (Mood.Light, "Leve", "sparkle"), (Mood.Strategic, "Estratégico", "crown"), (Mood.Cooperative, "Cooperativo", "handshake"), (Mood.HeadToHead, "Frente a frente", "swords") };
+}
+<section class="page-head rise">
+    <div>
+        <p class="eyebrow">Noite de jogos</p>
+        <h1>O que jogamos hoje?</h1>
+    </div>
+</section>
+
+<div class="tonight">
+    <form class="picker-form card rise d1" method="get" action="/tonight" data-autosubmit>
+        <fieldset class="field" style="border:0;padding:0;margin:0">
+            <legend class="eyebrow" style="margin-bottom:8px">Jogadores</legend>
+            <div class="chips">
+                @for (var n = 1; n <= 5; n++)
+                {
+                    <label class="chip"><input type="radio" name="players" value="@n" checked="@(r.Players == n)" />@(n == 5 ? "5+" : n.ToString())</label>
+                }
+            </div>
+        </fieldset>
+        <fieldset class="field" style="border:0;padding:0;margin:0">
+            <legend class="eyebrow" style="margin-bottom:8px">Tempo</legend>
+            <div class="chips">
+                @foreach (var (value, name) in times)
+                {
+                    <label class="chip"><input type="radio" name="time" value="@value" checked="@(r.Time == value)" />@name</label>
+                }
+            </div>
+        </fieldset>
+        <fieldset class="field" style="border:0;padding:0;margin:0">
+            <legend class="eyebrow" style="margin-bottom:8px">Apetece-nos algo…</legend>
+            <div class="chips">
+                @foreach (var (value, name, icon) in moods)
+                {
+                    <label class="chip"><input type="checkbox" name="mood" value="@value" checked="@(r.Moods.Contains(value))" />@Icons.Get(icon)@name</label>
+                }
+            </div>
+        </fieldset>
+        <noscript><button class="btn" type="submit">Sugerir</button></noscript>
+        <p class="muted small">De @Fmt.Plural(Model.Picks.Considered, "jogo", "jogos") na prateleira, @Fmt.Plural(picks.Count, "cabe", "cabem") nesta noite.</p>
+    </form>
+
+    <div class="stack rise d2">
+        @if (picks.Count == 0)
+        {
+            <section class="pick-card">
+                <span class="eyebrow">Sugestão</span>
+                <h2>Nenhum jogo cabe</h2>
+                <p class="why">Nenhum jogo da prateleira dá para @(r.Players >= 5 ? "5 ou mais" : r.Players.ToString()) @(r.Players == 1 ? "jogador" : "jogadores")@(r.Time != 0 ? " nesse tempo" : string.Empty). Tenta outro tempo, ou outro número de jogadores.</p>
+            </section>
+        }
+        else
+        {
+            <section class="pick-card" data-picks aria-live="polite">
+                <div class="pick-top">
+                    <span class="eyebrow">Sugestão</span>
+                    <div class="pick-dots" aria-hidden="true">
+                        @for (var i = 0; i < picks.Count; i++)
+                        {
+                            <i class="@(i == 0 ? "on" : null)"></i>
+                        }
+                    </div>
+                </div>
+                @for (var i = 0; i < picks.Count; i++)
+                {
+                    var pick = picks[i];
+                    <div class="pick-slide" data-pick hidden="@(i != 0)">
+                        <div class="pick-game">
+                            <partial name="_Tile" model="@((pick.Name, pick.Color, pick.ImageUrl, "lg"))" />
+                            <div>
+                                <span class="pill ink">@pick.Match% match</span>
+                                <h2 style="margin-top:8px">@pick.Name</h2>
+                                <p class="meta">@Fmt.Players(pick.MinPlayers, pick.MaxPlayers) · @Fmt.Minutes(pick.MinMinutes, pick.MaxMinutes) · @Fmt.Weight(pick.Weight).ToLowerInvariant()</p>
+                            </div>
+                        </div>
+                        <p class="why">@pick.Why</p>
+                        <div class="acts">
+                            @if (picks.Count > 1)
+                            {
+                                <button class="btn ghost" type="button" data-next>@Icons.Get("shuffle")Outra sugestão</button>
+                            }
+                            <a class="btn on-cream" href="/plays/new?game=@pick.GameId">Vamos jogar @Icons.Get("arrow")</a>
+                        </div>
+                    </div>
+                }
+            </section>
+            @if (picks.Count > 1)
+            {
+                <section class="stack">
+                    <h2>Também cabem</h2>
+                    <div class="rows">
+                        @foreach (var pick in picks.Skip(1))
+                        {
+                            <a class="row" href="/games/@pick.GameId">
+                                <partial name="_Tile" model="@((pick.Name, pick.Color, pick.ImageUrl, "md"))" />
+                                <div class="row-main"><span class="row-title">@pick.Name</span><span class="row-sub">@pick.Why</span></div>
+                                <div class="row-end"><b>@pick.Match%</b></div>
+                            </a>
+                        }
+                    </div>
+                </section>
+            }
+        }
+    </div>
+</div>

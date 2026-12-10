@@ -1,0 +1,53 @@
+@model PlaysPageModel
+@{
+    Layout = "_App";
+    ViewData["Title"] = "Partidas";
+    var shown = Model.Shown;
+    var games = Model.History.Plays.GroupBy(static p => p.GameId).Select(static g => g.First()).OrderBy(static p => p.GameName).ToList();
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("pt-PT");
+}
+<section class="page-head rise">
+    <div>
+        <h1>Partidas</h1>
+        <p>@Fmt.Plural(shown.Count, "partida registada", "partidas registadas")</p>
+    </div>
+    <div class="head-actions">
+        @if (games.Count > 1)
+        {
+            <form method="get" action="/plays" data-autosubmit>
+                <label class="sr-only" for="game">Jogo</label>
+                <select id="game" name="game" style="width:auto">
+                    <option value="">Todos os jogos</option>
+                    @foreach (var game in games)
+                    {
+                        <option value="@game.GameId" selected="@(Model.GameId == game.GameId)">@game.GameName</option>
+                    }
+                </select>
+            </form>
+        }
+        <a class="btn" href="/plays/new@(Model.GameId is { } id ? "?game=" + id : string.Empty)">@Icons.Get("plus")Registar partida</a>
+    </div>
+</section>
+
+@if (shown.Count == 0)
+{
+    <section class="empty rise d1">
+        <span class="empty-ico">@Icons.Get("dice")</span>
+        <h2>Ainda não há partidas</h2>
+        <p class="soft">Regista a próxima: escolhes o jogo, quem jogou, e a folha de pontuação soma tudo.</p>
+        <a class="btn" href="/plays/new">@Icons.Get("plus")Registar partida</a>
+    </section>
+}
+else
+{
+    <div class="rows rise d1">
+        @foreach (var month in shown.GroupBy(static p => new DateOnly(p.PlayedOn.Year, p.PlayedOn.Month, 1)))
+        {
+            <p class="play-day">@month.Key.ToString("MMMM yyyy", culture) · @Fmt.Plural(month.Count(), "partida", "partidas")</p>
+            @foreach (var play in month)
+            {
+                <partial name="_PlayRow" model="play" />
+            }
+        }
+    </div>
+}

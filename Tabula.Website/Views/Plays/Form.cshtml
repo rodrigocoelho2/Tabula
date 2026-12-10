@@ -1,0 +1,128 @@
+@model PlayFormPageModel
+@using System.Text.Json
+@{
+    Layout = "_App";
+    ViewData["Title"] = Model.Editing is null ? "Registar partida" : "Editar partida";
+    var game = Model.Game;
+    var sheet = Model.Sheet;
+    var json = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+    string Config() => JsonSerializer.Serialize(new
+    {
+        gameId = game!.Id,
+        playId = Model.Editing?.Id,
+        sheet = new
+        {
+            style = sheet!.Style.ToString(),
+            name = sheet.Name,
+            note = sheet.Note,
+            metric = sheet.MetricLabel,
+            metricMax = sheet.MetricMax,
+            categories = sheet.Categories.Select(static c => new { key = c.Key, label = c.Label, hint = c.Hint, mult = c.Multiplier, neg = c.Negative, max = c.Max }),
+        },
+        players = Model.Players.Select(static p => new { id = p.Id, name = p.Name, color = p.Color, isMe = p.IsMe, plays = p.Plays }),
+        editing = Model.Editing is { } e ? new
+        {
+            seats = e.Seats.Select(static s => new { playerId = s.PlayerId, score = s.Score, isWinner = s.IsWinner, details = s.Details }),
+            coopWon = e.CoopWon,
+            metric = e.Metric,
+            minutes = e.Minutes,
+            notes = e.Notes,
+            playedOn = e.PlayedOn.ToString("yyyy-MM-dd"),
+        } : null,
+        maxPlayers = game.MaxPlayers,
+        today = Clock.Today.ToString("yyyy-MM-dd"),
+    }, json);
+}
+@if (game is null)
+{
+    var owned = Model.Shelf.Games.Where(static g => g.Status == GameStatus.Owned)
+        .OrderByDescending(static g => g.LastPlayedOn ?? DateOnly.MinValue).ThenBy(static g => g.Name).ToList();
+    <section class="page-head rise">
+        <div>
+            <h1>Registar partida</h1>
+            <p>Que jogo foi?</p>
+        </div>
+    </section>
+    @if (owned.Count == 0)
+    {
+        <section class="empty rise d1">
+            <span class="empty-ico">@Icons.Get("shelf")</span>
+            <h2>A prateleira está vazia</h2>
+            <a class="btn" href="/games/add">@Icons.Get("plus")Adicionar jogos</a>
+        </section>
+    }
+    else
+    {
+        <div class="game-pick stagger">
+            @foreach (var g in owned)
+            {
+                <a href="/plays/new?game=@g.Id">
+                    <partial name="_Tile" model="@((g.Name, g.Color, g.ImageUrl, "md"))" />
+                    <span>@g.Name<br /><small class="muted">@(g.LastPlayedOn is { } l ? "Última: " + Fmt.Day(l).ToLowerInvariant() : "Por estrear")</small></span>
+                </a>
+            }
+        </div>
+    }
+    return;
+}
+
+<a class="back rise" href="/games/@game.Id">@Icons.Get("left")@game.Name</a>
+<div class="log" data-log='@Config()'>
+    <div class="stack">
+        <section class="row-line rise d1" style="justify-content:space-between">
+            <div class="row-line">
+                <partial name="_Tile" model="@((game.Name, game.Color, game.ImageUrl, "lg"))" />
+                <div>
+                    <h1 style="font-size:clamp(26px,3vw,36px)">@game.Name</h1>
+                    <p class="muted">@(sheet!.Name == game.Name ? "Folha de pontuação própria" : sheet.Name)@(Model.Editing is null ? string.Empty : " · a editar")</p>
+                </div>
+            </div>
+            <button class="timer" type="button" data-timer aria-label="Cronómetro: tocar para começar ou parar"><i></i><span data-timer-text>0:00:00</span></button>
+        </section>
+
+        <section class="stack rise d2">
+            <div class="section-head"><h2>Quem jogou</h2><span class="muted small" data-seat-count></span></div>
+            <div class="seats" data-seats></div>
+            <form class="row-line" data-new-player hidden>
+                <label class="sr-only" for="new-player">Nome do novo jogador</label>
+                <input id="new-player" name="name" maxlength="40" placeholder="Nome" style="max-width:240px" autocomplete="off" />
+                <button class="btn small" type="submit">Adicionar</button>
+                <button class="btn ghost small" type="button" data-new-player-cancel>Cancelar</button>
+            </form>
+        </section>
+
+        <section class="stack rise d3" data-sheet></section>
+        @if (sheet.Note is { } note)
+        {
+            <p class="note rise d3">@note</p>
+        }
+    </div>
+
+    <aside class="log-side rise d2">
+        <section class="card">
+            <label class="field">
+                <span class="label">Dia</span>
+                <input type="date" data-played-on max="@Clock.Today.ToString("yyyy-MM-dd")" />
+            </label>
+            <label class="field">
+                <span class="label">Duração (minutos)</span>
+                <input type="number" min="1" max="999" inputmode="numeric" data-minutes placeholder="@((game.MinMinutes + game.MaxMinutes) / 2)" />
+                <span class="hint">O cronómetro lá em cima preenche isto.</span>
+            </label>
+            <label class="field">
+                <span class="label">Notas</span>
+                <textarea maxlength="500" data-notes placeholder="Variante, expansão, o momento da noite…"></textarea>
+            </label>
+            <div class="total-line" data-summary>—</div>
+            <button class="btn big wide" type="button" data-save>@Icons.Get("check")Guardar partida</button>
+        </section>
+        @if (Model.Editing is { } editing)
+        {
+            <form method="post" action="/plays/@editing.Id/delete" data-confirm="Apagar esta partida de @game.Name?">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="back" value="/games/@game.Id" />
+                <button class="btn ghost danger-btn small" type="submit">@Icons.Get("trash")Apagar partida</button>
+            </form>
+        }
+    </aside>
+</div>

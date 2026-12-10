@@ -1,0 +1,58 @@
+namespace Tabula.WebApi.Features;
+
+/// <summary>
+/// Module options, bound from the "Tabula" configuration section (in Docker: Tabula__ApiKey, Tabula__AiApiKey…).
+/// </summary>
+public sealed class TabulaOptions
+{
+    /// <summary>The configuration section name.</summary>
+    public const string SectionName = "Tabula";
+
+    /// <summary>The Gemini model used when none is set.</summary>
+    public const string DefaultAiModel = "gemini-3.8-flash";
+
+    /// <summary>Gets or sets the key the Website must send in the x-api-key header. Never commit a real value.</summary>
+    public string ApiKey { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets the Gemini API key (https://aistudio.google.com → Get API key; the same key Kardia and Obol use).
+    /// Empty: the rules assistant is off. Never commit a real value.
+    /// </summary>
+    public string AiApiKey { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Gemini model (empty: <see cref="DefaultAiModel"/>).</summary>
+    public string AiModel { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the Gemini API address.</summary>
+    public string AiBaseUrl { get; set; } = "https://generativelanguage.googleapis.com/";
+
+    /// <summary>
+    /// Gets or sets the language the rules assistant answers in. Empty: the language the question was asked in.
+    /// </summary>
+    public string AiLanguage { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets a BoardGameGeek application token (https://boardgamegeek.com/applications), for searching BGG and
+    /// filling a game in from it (players, length, weight, picture). Empty: games come from the starter shelf or by hand.
+    /// Never commit a real value.
+    /// </summary>
+    public string BggToken { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the BoardGameGeek XML API address.</summary>
+    public string BggUrl { get; set; } = "https://boardgamegeek.com/xmlapi2/";
+
+    /// <summary>Gets or sets the largest rulebook accepted, in megabytes.</summary>
+    public int RulebookMaxMegabytes { get; set; } = 40;
+
+    /// <summary>Gets or sets the time zone the days are counted in (today, this year).</summary>
+    public string TimeZone { get; set; } = "Europe/Lisbon";
+
+    /// <summary>Gets a value indicating whether the rules assistant is on.</summary>
+    public bool HasAi => !string.IsNullOrWhiteSpace(AiApiKey);
+
+    /// <summary>Gets a value indicating whether BoardGameGeek is on.</summary>
+    public bool HasBgg => !string.IsNullOrWhiteSpace(BggToken);
+
+    /// <summary>Gets the Gemini model in use.</summary>
+    public string Model => string.IsNullOrWhiteSpace(AiModel) ? DefaultAiModel : AiModel.Trim();
+}

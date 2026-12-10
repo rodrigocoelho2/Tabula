@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Tabula, the app (MVC): the landing page, sign-in, home, the shelf and a game, the score sheets, the stats,
+       tonight's pick, the sleeves and the rules chat, for the phone and the computer (in European Portuguese).
+       Talks to Tabula.WebApi only through Tabula.Sdk. -->
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <UserSecretsId>tabula-website-8b26e1f5</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tabula.Sdk\Tabula.Sdk.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tabula.UnitTest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,30 @@
+@* One play in a list: the game, who played, the result. *@
+@model PlayDTO
+@{
+    var winners = Model.Seats.Where(static s => s.IsWinner).ToList();
+    var coop = Model.CoopWon is not null;
+    var scored = Model.Seats.Any(static s => s.Score is not null);
+}
+<a class="row play-row" href="/plays/@Model.Id/edit">
+    <partial name="_Tile" model="@((Model.GameName, Model.GameColor, Model.GameImageUrl, "md"))" />
+    <div class="row-main">
+        <span class="row-title">@Model.GameName</span>
+        <span class="row-sub">@Fmt.Day(Model.PlayedOn)@(Model.Minutes is { } m ? " · " + Fmt.Duration(m) : string.Empty) · @string.Join(", ", Model.Seats.Select(static s => s.Name))</span>
+    </div>
+    <div class="row-end">
+        @if (coop)
+        {
+            <b class="@(Model.CoopWon == true ? "good" : "bad")">@(Model.CoopWon == true ? "Vitória" : "Derrota")</b>
+            <span>@(string.IsNullOrEmpty(Model.Metric) ? "cooperativo" : Model.Metric)</span>
+        }
+        else if (winners.Count > 0)
+        {
+            <b style="color:@winners[0].Color">@string.Join(" & ", winners.Select(static w => w.Name))</b>
+            <span>@(scored ? string.Join(" – ", Model.Seats.OrderByDescending(static s => s.Score ?? int.MinValue).Select(static s => Fmt.Score(s.Score))) : "venceu")</span>
+        }
+        else
+        {
+            <span>sem vencedor</span>
+        }
+    </div>
+</a>

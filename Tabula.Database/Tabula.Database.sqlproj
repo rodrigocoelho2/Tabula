@@ -1,0 +1,90 @@
+<Project Sdk="Microsoft.Build.Sql/2.1.0">
+
+  <!-- SQL Server database of Tabula: the accounts, their games and the cards to sleeve, the people they play with, every play and its scores, and the rulebooks with the questions asked about them, with the stored procedures the WebApi calls. Builds to Tabula.Database.dacpac,
+       which the db-deploy container publishes on every deploy (creates the database or brings it up to date) and which
+       also creates the app's own login (AppUser / AppPassword), so the WebApi never connects as sa.
+       Every script is listed below (no wildcards), so Visual Studio shows them with either SSDT flavour;
+       adding a script through Solution Explorer adds its line here. -->
+  <PropertyGroup>
+    <Name>Tabula.Database</Name>
+    <DSP>Microsoft.Data.Tools.Schema.Sql.Sql160DatabaseSchemaProvider</DSP>
+    <ModelCollation>1033, CI</ModelCollation>
+    <DefaultCollation>SQL_Latin1_General_CP1_CI_AS</DefaultCollation>
+    <TargetDatabaseSet>True</TargetDatabaseSet>
+    <EnableDefaultSqlItems>false</EnableDefaultSqlItems>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Folder Include="Tables\" />
+    <Folder Include="StoredProcedures\" />
+    <Folder Include="StoredProcedures\Games\" />
+    <Folder Include="StoredProcedures\Players\" />
+    <Folder Include="StoredProcedures\Plays\" />
+    <Folder Include="StoredProcedures\Rules\" />
+    <Folder Include="StoredProcedures\Sleeves\" />
+    <Folder Include="StoredProcedures\Users\" />
+    <Folder Include="Scripts\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Build Include="Tables\dbo.CardGroup.sql" />
+    <Build Include="Tables\dbo.Game.sql" />
+    <Build Include="Tables\dbo.Play.sql" />
+    <Build Include="Tables\dbo.PlaySeat.sql" />
+    <Build Include="Tables\dbo.Player.sql" />
+    <Build Include="Tables\dbo.RuleQuestion.sql" />
+    <Build Include="Tables\dbo.Rulebook.sql" />
+    <Build Include="Tables\dbo.SleeveStock.sql" />
+    <Build Include="Tables\dbo.User.sql" />
+    <Build Include="StoredProcedures\Games\dbo.GameDelete.sql" />
+    <Build Include="StoredProcedures\Games\dbo.GameGet.sql" />
+    <Build Include="StoredProcedures\Games\dbo.GameList.sql" />
+    <Build Include="StoredProcedures\Games\dbo.GameSave.sql" />
+    <Build Include="StoredProcedures\Players\dbo.PlayerDelete.sql" />
+    <Build Include="StoredProcedures\Players\dbo.PlayerList.sql" />
+    <Build Include="StoredProcedures\Players\dbo.PlayerSave.sql" />
+    <Build Include="StoredProcedures\Plays\dbo.PlayDelete.sql" />
+    <Build Include="StoredProcedures\Plays\dbo.PlayList.sql" />
+    <Build Include="StoredProcedures\Plays\dbo.PlaySave.sql" />
+    <Build Include="StoredProcedures\Plays\dbo.PlaySeatList.sql" />
+    <Build Include="StoredProcedures\Rules\dbo.RuleQuestionList.sql" />
+    <Build Include="StoredProcedures\Rules\dbo.RuleQuestionSave.sql" />
+    <Build Include="StoredProcedures\Rules\dbo.RulebookDelete.sql" />
+    <Build Include="StoredProcedures\Rules\dbo.RulebookGet.sql" />
+    <Build Include="StoredProcedures\Rules\dbo.RulebookSave.sql" />
+    <Build Include="StoredProcedures\Sleeves\dbo.CardGroupList.sql" />
+    <Build Include="StoredProcedures\Sleeves\dbo.CardGroupReplace.sql" />
+    <Build Include="StoredProcedures\Sleeves\dbo.SleeveStockList.sql" />
+    <Build Include="StoredProcedures\Sleeves\dbo.SleeveStockSave.sql" />
+    <Build Include="StoredProcedures\Users\dbo.UserCount.sql" />
+    <Build Include="StoredProcedures\Users\dbo.UserCreate.sql" />
+    <Build Include="StoredProcedures\Users\dbo.UserDelete.sql" />
+    <Build Include="StoredProcedures\Users\dbo.UserGet.sql" />
+    <Build Include="StoredProcedures\Users\dbo.UserGetByDiscord.sql" />
+    <Build Include="StoredProcedures\Users\dbo.UserGetByName.sql" />
+    <Build Include="StoredProcedures\Users\dbo.UserList.sql" />
+    <Build Include="StoredProcedures\Users\dbo.UserSetAccent.sql" />
+    <Build Include="StoredProcedures\Users\dbo.UserSetDiscord.sql" />
+    <Build Include="StoredProcedures\Users\dbo.UserSetPassword.sql" />
+    <Build Include="StoredProcedures\Users\dbo.UserTouchLogin.sql" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PostDeploy Include="Scripts\Script.PostDeployment.sql" />
+    <None Include="Scripts\deploy.sh" />
+    <None Include="Dockerfile" />
+  </ItemGroup>
+
+  <!-- The login the WebApi connects with. deploy.sh passes both (/v:AppUser=… /v:AppPassword=…); an empty password skips it. -->
+  <ItemGroup>
+    <SqlCmdVariable Include="AppUser">
+      <DefaultValue>tabula</DefaultValue>
+      <Value>$(SqlCmdVar__1)</Value>
+    </SqlCmdVariable>
+    <SqlCmdVariable Include="AppPassword">
+      <DefaultValue></DefaultValue>
+      <Value>$(SqlCmdVar__2)</Value>
+    </SqlCmdVariable>
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,117 @@
+# Tabula on the NAS: the database deploy (runs once per "up" and exits), the WebApi and the Website.
+# There is no SQL Server in this file: Tabula uses the shared one (container "shared-sql", network "sql-net"), like
+# the other apps. db-deploy creates the Tabula database and its own "tabula" login there as sa; the WebApi only
+# ever signs in as "tabula", which can't open the other apps' databases.
+#
+# Copy .env.example to .env next to this file and fill it in, then:  docker compose up -d --build
+# (On the NAS the apps run as Portainer stacks: see "Deploying on the NAS" in the README.)
+
+# The stack's name, fixed so the folder can be called anything: it prefixes the volume (tabula_keys), so the same
+# name always finds the same data. Never change it on a running install.
+name: tabula
+
+services:
+  # Publishes the database project (tables and stored procedures) and the tabula login, then exits: creates the
+  # Tabula database the first time, applies schema changes on later deploys.
+  db-deploy:
+    build:
+      context: .
+      dockerfile: Tabula.Database/Dockerfile
+    image: tabula-db-deploy:latest
+    container_name: tabula-db-deploy
+    restart: "no"
+    networks:
+      - sql-net
+    environment:
+      SQL_SERVER: ${SQL_SERVER:-shared-sql}
+      SQL_DATABASE: Tabula
+      SQL_USER: sa
+      SQL_PASSWORD: ${SQL_SA_PASSWORD:?Set SQL_SA_PASSWORD in .env (the shared SQL Server's sa password)}
+      SQL_APP_USER: tabula
+      SQL_APP_PASSWORD: ${SQL_APP_PASSWORD:?Set SQL_APP_PASSWORD in .env (the tabula login's password)}
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+  # The engine: accounts, the shelf, plays and stats, the sleeves and the rules assistant. Not published on any port:
+  # only the website reaches it, over the stack's own network. It reaches out to Gemini (when a question is asked) and
+  # to BoardGameGeek (when its token is set).
+  webapi:
+    build:
+      context: .
+      dockerfile: Tabula.WebApi/Dockerfile
+    image: tabula-webapi:latest
+    container_name: tabula-webapi
+    restart: unless-stopped
+    depends_on:
+      db-deploy:
+        condition: service_completed_successfully
+    networks:
+      - default
+      - sql-net
+    environment:
+      ConnectionStrings__Tabula: "Server=${SQL_SERVER:-shared-sql},1433;Database=Tabula;User Id=tabula;Password=${SQL_APP_PASSWORD};TrustServerCertificate=True"
+      Tabula__ApiKey: ${TABULA_API_KEY:?Set TABULA_API_KEY in .env}
+      # The rules assistant: a Gemini API key (the same one Kardia and Obol use). Empty: the assistant is off.
+      Tabula__AiApiKey: ${TABULA_AI_API_KEY:-}
+      Tabula__AiModel: ${TABULA_AI_MODEL:-}
+      # The language the answers are written in (empty: the language of the question).
+      Tabula__AiLanguage: ${TABULA_AI_LANGUAGE:-}
+      # BoardGameGeek, to search games and fill them in. Empty: the starter shelf and adding by hand.
+      Tabula__BggToken: ${BGG_TOKEN:-}
+      Tabula__RulebookMaxMegabytes: ${TABULA_RULEBOOK_MB:-40}
+      Tabula__TimeZone: ${TIME_ZONE:-Europe/Lisbon}
+      DOTNET_gcServer: "0"
+      TZ: ${TIME_ZONE:-Europe/Lisbon}
+    cpus: ${TABULA_CPUS:-1}
+    mem_limit: ${TABULA_WEBAPI_MEMORY:-384m}
+    logging: *logging
+
+  # Tabula (the app): http://<nas-ip>:5104 — and https://tabula.<your-domain> through Nginx Proxy Manager.
+  website:
+    build:
+      context: .
+      dockerfile: Tabula.Website/Dockerfile
+    image: tabula-website:latest
+    container_name: tabula-website
+    restart: unless-stopped
+    depends_on:
+      - webapi
+    ports:
+      - "${TABULA_PORT:-5104}:8080"
+    environment:
+      TabulaApi__Url: http://webapi:8080/
+      TabulaApi__ApiKey: ${TABULA_API_KEY:?Set TABULA_API_KEY in .env}
+      # Asked for only when creating the FIRST account (the admin), so nobody else on the network can claim it.
+      Website__SetupKey: ${TABULA_SETUP_KEY:?Set TABULA_SETUP_KEY in .env}
+      # false = only the first account can be created from the sign-in page.
+      Website__AllowRegistration: ${TABULA_ALLOW_REGISTRATION:-true}
+      Website__DiscordClientId: ${DISCORD_CLIENT_ID:-}
+      Website__DiscordClientSecret: ${DISCORD_CLIENT_SECRET:-}
+      Website__RulebookMaxMegabytes: ${TABULA_RULEBOOK_MB:-40}
+      Website__TimeZone: ${TIME_ZONE:-Europe/Lisbon}
+      DOTNET_gcServer: "0"
+      TZ: ${TIME_ZONE:-Europe/Lisbon}
+    cpus: ${TABULA_CPUS:-1}
+    mem_limit: ${TABULA_WEBSITE_MEMORY:-384m}
+    volumes:
+      - keys:/keys                          # session keys: "keep me signed in" survives updates
+    networks:
+      - default                             # talks to the webapi
+      - nas-net                             # Nginx Proxy Manager reaches it at http://tabula-website:8080
+    logging: *logging
+
+networks:
+  default:      # private network of this stack (the WebApi is not on nas-net)
+  # The shared SQL Server's network (created by the shared-sql stack).
+  sql-net:
+    name: sql-net
+    external: true
+  # Shared network on the NAS; create it once with:  docker network create nas-net
+  nas-net:
+    external: true
+
+volumes:
+  keys:

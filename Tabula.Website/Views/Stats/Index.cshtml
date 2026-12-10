@@ -1,0 +1,177 @@
+@model StatsPageModel
+@{
+    Layout = "_App";
+    ViewData["Title"] = "Estatísticas";
+    var s = Model.Stats;
+    var yearKey = s.Year?.ToString() ?? "all";
+    string Link(string? year = null, string? tab = null) => $"/stats?year={year ?? yearKey}&tab={tab ?? Model.Tab}";
+    string? Tab(string t) => Model.Tab == t ? "page" : null;
+    var culture = System.Globalization.CultureInfo.GetCultureInfo("pt-PT");
+    var maxMonth = Math.Max(1, s.Months.Select(static m => m.Plays).DefaultIfEmpty(0).Max());
+    var maxGame = Math.Max(1, s.MostPlayed.Select(static g => g.Plays).DefaultIfEmpty(0).Max());
+    var me = s.Players.FirstOrDefault(static p => p.IsMe);
+    var meColor = me?.Color ?? "#F2B33D";
+}
+<section class="page-head rise">
+    <div>
+        <h1>Estatísticas</h1>
+        <p>@(s.Year is { } y ? $"Em {y}" : "Desde sempre"): <b>@Fmt.Plural(s.Plays, "partida", "partidas")</b>, @Fmt.Plural(s.GamesPlayed, "jogo diferente", "jogos diferentes"), @Fmt.Duration(s.Minutes) à mesa.</p>
+    </div>
+    <nav class="chips" aria-label="Ano">
+        @foreach (var year in s.Years.Take(4))
+        {
+            <a class="chip round" href="@Link(year.ToString())" aria-current="@(s.Year == year ? "page" : null)">@year</a>
+        }
+        <a class="chip round" href="@Link("all")" aria-current="@(s.Year is null ? "page" : null)">Sempre</a>
+    </nav>
+</section>
+
+<nav class="seg full rise d1" aria-label="Vista">
+    <a href="@Link(tab: "me")" aria-current="@Tab("me")">Eu</a>
+    <a href="@Link(tab: "rivals")" aria-current="@Tab("rivals")">Rivalidades</a>
+    <a href="@Link(tab: "games")" aria-current="@Tab("games")">Jogos</a>
+</nav>
+
+@if (s.Plays == 0)
+{
+    <section class="empty rise d2">
+        <span class="empty-ico">@Icons.Get("stats")</span>
+        <h2>Sem partidas @(s.Year is { } yr ? $"em {yr}" : "ainda")</h2>
+        <p class="soft">As estatísticas enchem-se sozinhas à medida que registas partidas.</p>
+        <a class="btn" href="/plays/new">@Icons.Get("plus")Registar partida</a>
+    </section>
+    return;
+}
+
+@if (Model.Tab == "me")
+{
+    <div class="tiles rise d2">
+        <div class="tile"><span class="tile-num win">@(me?.WinRate ?? 0)%</span><span class="tile-label">as tuas vitórias</span></div>
+        <div class="tile"><span class="tile-num">@(me?.Wins ?? 0)<span class="faint" style="font-size:.55em">/@(me?.Plays ?? 0)</span></span><span class="tile-label">vitórias / partidas competitivas</span></div>
+        <div class="tile"><span class="tile-num">@Fmt.Duration(s.Minutes)</span><span class="tile-label">à mesa</span></div>
+        <div class="tile"><span class="tile-num">@s.NeverPlayed.Count</span><span class="tile-label">por estrear</span></div>
+    </div>
+    <div class="stats-grid">
+        <section class="card rise d3">
+            <div class="card-head"><h2>Partidas por mês</h2><span class="muted small">últimos 12 meses</span></div>
+            <div class="months">
+                @foreach (var month in s.Months)
+                {
+                    var now = month.Month.Year == Clock.Today.Year && month.Month.Month == Clock.Today.Month;
+                    <div class="month@(now ? " now" : string.Empty)" title="@month.Month.ToString("MMMM yyyy", culture): @month.Plays">
+                        <i style="--h:@Fmt.Inv(100.0 * month.Plays / maxMonth)%"></i>
+                        <span>@month.Month.ToString("MMM", culture).TrimEnd('.')</span>
+                    </div>
+                }
+            </div>
+        </section>
+        <section class="card rise d3">
+            <div class="card-head"><h2>Tabela</h2><span class="muted small">vitórias em jogos competitivos</span></div>
+            <div class="leader">
+                @{ var pos = 0; }
+                @foreach (var player in s.Players.Where(static p => p.Plays > 0))
+                {
+                    pos++;
+                    <div>
+                        <span class="pos">@pos</span>
+                        <span class="dot-label"><i style="--c:@player.Color"></i>@player.Name@(player.IsMe ? " (tu)" : string.Empty)</span>
+                        <span class="rate"><b>@player.Wins</b> / @player.Plays · @player.WinRate%</span>
+                    </div>
+                }
+            </div>
+        </section>
+        @if (s.NeverPlayed.Count > 0)
+        {
+            <section class="card rise d4">
+                <div class="card-head"><h2>Por estrear</h2></div>
+                <div class="rows">
+                    @foreach (var game in s.NeverPlayed)
+                    {
+                        <a class="row" href="/games/@game.Id"><partial name="_Tile" model="@((game.Name, game.Color, game.ImageUrl, "sm"))" /><div class="row-main"><span class="row-title">@game.Name</span></div>@Icons.Get("right")</a>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+}
+else if (Model.Tab == "games")
+{
+    <div class="stats-grid">
+        <section class="card rise d2">
+            <div class="card-head"><h2>Mais jogados</h2></div>
+            <div class="ranked">
+                @foreach (var game in s.MostPlayed)
+                {
+                    <div>
+                        <div class="top"><a href="/games/@game.Id">@game.Name</a><span>@game.Plays · @Fmt.Duration(game.Minutes)</span></div>
+                        <div class="bar"><i style="--w:@Fmt.Inv(100.0 * game.Plays / maxGame)%; --c:@game.Color"></i></div>
+                    </div>
+                }
+            </div>
+        </section>
+        @if (s.Coop.Count > 0)
+        {
+            <section class="card rise d3">
+                <div class="card-head"><h2>Cooperativos</h2><span class="muted small">a mesa contra o jogo</span></div>
+                <div class="rows">
+                    @foreach (var coop in s.Coop)
+                    {
+                        var total = coop.Won + coop.Lost;
+                        <a class="row" href="/games/@coop.GameId">
+                            <partial name="_Tile" model="@((coop.Name, coop.Color, (string?)null, "sm"))" />
+                            <div class="row-main">
+                                <span class="row-title">@coop.Name</span>
+                                <div class="duel-bar"><i style="--c:var(--green); --f:@Math.Max(coop.Won, 0)"></i><i style="--c:var(--coral); --f:@Math.Max(coop.Lost, 0)"></i></div>
+                            </div>
+                            <div class="row-end"><b class="good">@coop.Won vitórias</b><span>@coop.Lost derrotas@(coop.LastMetric is { } m ? " · " + m : string.Empty)</span></div>
+                        </a>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+}
+else
+{
+    @if (s.Rivals.Count == 0)
+    {
+        <section class="empty rise d2">
+            <span class="empty-ico">@Icons.Get("swords")</span>
+            <h2>Ainda sem rivalidades</h2>
+            <p class="soft">Aparecem quando jogas jogos competitivos com outras pessoas.</p>
+        </section>
+    }
+    <div class="stats-grid">
+        @foreach (var rival in s.Rivals)
+        {
+            <section class="card rival rise d2">
+                <div class="rival-score">
+                    <div class="side" style="--c:@meColor"><span>@(me?.Name ?? "Tu")</span><b>@rival.MyWins</b></div>
+                    <div class="mid">frente a frente<br />@Fmt.Plural(rival.Plays, "partida", "partidas")</div>
+                    <div class="side" style="--c:@rival.Color"><span>@rival.Name</span><b>@rival.TheirWins</b></div>
+                </div>
+                <div class="duel-bar"><i style="--c:@meColor; --f:@Math.Max(rival.MyWins, 1)"></i><i style="--c:@rival.Color; --f:@Math.Max(rival.TheirWins, 1)"></i></div>
+                <div class="rival-games">
+                    @foreach (var game in rival.Games)
+                    {
+                        <div class="rival-game">
+                            <span>@game.Name</span>
+                            <div class="duel">
+                                <span style="color:@meColor;width:16px">@game.MyWins</span>
+                                <div class="duel-bar"><i style="--c:@meColor; --f:@Math.Max(game.MyWins, 0)"></i><i style="--c:@rival.Color; --f:@Math.Max(game.TheirWins, 0)"></i></div>
+                                <span style="color:@rival.Color;width:16px;text-align:right">@game.TheirWins</span>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+        @foreach (var coop in s.Coop.Take(2))
+        {
+            <section class="card rise d3">
+                <div class="card-head"><h2>@coop.Name</h2><span class="pill">cooperativo</span></div>
+                <p class="soft"><b class="good">@coop.Won</b> vitórias da mesa e <b class="bad">@coop.Lost</b> derrotas@(coop.LastMetric is { } m ? $" (última: {m})" : string.Empty).</p>
+            </section>
+        }
+    </div>
+}

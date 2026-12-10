@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Shared building blocks: enums, the starter shelf, the score sheets, the sleeve sizes, ServiceApiResponse and
+       validation. No ASP.NET dependency. -->
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+
+</Project>

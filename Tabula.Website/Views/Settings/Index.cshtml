@@ -1,0 +1,206 @@
+@model SettingsPageModel
+@{
+    Layout = "_App";
+    ViewData["Title"] = "Definições";
+    var ai = Model.Health?.AiEnabled == true;
+    var bgg = Model.Health?.BggEnabled == true;
+    var accent = Tabula.Website.Security.TabulaAuthentication.Accent(User);
+}
+
+<div class="settings">
+    <h1 class="rise">Definições</h1>
+
+    <section class="card rise">
+        <div class="me-card">
+            @Avatars.Get(Model.UserName, "big")
+            <div>
+                <b>@Model.UserName</b>
+                <small class="faint">@(Model.IsAdmin ? "Administrador" : "Membro")</small>
+            </div>
+            <form class="push" method="post" action="/sign-out">
+                @Html.AntiForgeryToken()
+                <button class="btn ghost small" type="submit">@Icons.Get("logout")Sair</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="card rise d1" id="players">
+        <div class="card-head">
+            <h2>Com quem jogas</h2>
+            <span class="muted small">@Fmt.Plural(Model.Players.Count, "jogador", "jogadores")</span>
+        </div>
+        <p class="soft">As pessoas das tuas partidas. Não precisam de conta. A que está marcada como "sou eu" conta para as tuas vitórias e para o frente a frente.</p>
+        <div class="stack" style="gap:10px">
+            @foreach (var player in Model.Players)
+            {
+                <div class="player-form">
+                    <form id="player-@player.Id" method="post" action="/settings/players" style="display:contents">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@player.Id" />
+                        <input type="color" name="color" value="@player.Color" aria-label="Cor de @player.Name" />
+                        <input name="name" value="@player.Name" maxlength="40" aria-label="Nome" required />
+                        <label class="check"><input type="checkbox" name="isMe" value="true" checked="@player.IsMe" />Sou eu</label>
+                    </form>
+                    <div class="row-line" style="gap:4px">
+                        <button class="btn ghost small" type="submit" form="player-@player.Id">Guardar</button>
+                        @if (player.Plays == 0 && !player.IsMe)
+                        {
+                            <form method="post" action="/settings/players/@player.Id/delete" data-confirm="Apagar @player.Name?">
+                                @Html.AntiForgeryToken()
+                                <button class="icon-btn" type="submit" aria-label="Apagar @player.Name" title="Apagar">@Icons.Get("trash")</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <span class="muted small" style="padding:0 6px">@Fmt.Plural(player.Plays, "partida", "partidas")</span>
+                        }
+                    </div>
+                </div>
+            }
+            <form class="player-form" method="post" action="/settings/players">
+                @Html.AntiForgeryToken()
+                <input type="color" name="color" value="#7FC8F8" aria-label="Cor" />
+                <input name="name" maxlength="40" placeholder="Novo jogador" aria-label="Nome do novo jogador" required />
+                <label class="check"><input type="checkbox" name="isMe" value="true" />Sou eu</label>
+                <button class="btn small" type="submit">@Icons.Get("plus")Adicionar</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="card rise d1">
+        <h2>Cor</h2>
+        <p class="soft">A cor dos botões, das barras e dos destaques. Segue a tua conta para todos os dispositivos.</p>
+        <div class="swatches" role="radiogroup" aria-label="Cor" data-accents>
+            @foreach (var theme in Tabula.Library.Themes.Accents.All)
+            {
+                var on = theme.Key == accent;
+                <button type="button" class="swatch" role="radio" aria-checked="@(on ? "true" : "false")" data-accent-pick="@theme.Key" style="--sw: @theme.Color">
+                    <span class="swatch-dot" aria-hidden="true"></span><span>@theme.Name</span>
+                </button>
+            }
+        </div>
+    </section>
+
+    <section class="card rise d1" id="ai">
+        <h2>Assistente de regras</h2>
+        @if (ai)
+        {
+            <p class="status-line"><span class="dot on"></span>Ligado: Gemini (@Model.Health!.AiModel).</p>
+            <p class="soft">Quando perguntas, o PDF do livro de regras vai com a pergunta e o Gemini responde só com o que lá está, com a página. Os livros ficam no teu servidor.</p>
+        }
+        else
+        {
+            <p class="status-line"><span class="dot"></span>Desligado.</p>
+            <p class="soft">Põe a chave do Gemini em <code>TABULA_AI_API_KEY</code> no <code>.env</code> (é a mesma do Kardia e do Obol; uma nova cria-se em <a href="https://aistudio.google.com" rel="noopener" target="_blank">aistudio.google.com</a>) e reinicia o stack.</p>
+        }
+    </section>
+
+    <section class="card rise d1">
+        <h2>BoardGameGeek</h2>
+        @if (bgg)
+        {
+            <p class="status-line"><span class="dot on"></span>Ligado: em "Adicionar jogo" podes procurar no BGG.</p>
+        }
+        else
+        {
+            <p class="status-line"><span class="dot"></span>Desligado: os jogos vêm da lista ou à mão.</p>
+            <p class="soft">O BGG pede um token por aplicação: cria um em <a href="https://boardgamegeek.com/applications" rel="noopener" target="_blank">boardgamegeek.com/applications</a> e põe-no em <code>BGG_TOKEN</code> no <code>.env</code>.</p>
+        }
+    </section>
+
+    @if (Model.DiscordEnabled)
+    {
+        <section class="card rise d2 discord-card" id="discord">
+            <span class="empty-ico" aria-hidden="true"><span class="discord-mark" aria-hidden="true"></span></span>
+            <div>
+                <h2>Discord</h2>
+                @if (Model.DiscordLinked)
+                {
+                    <p class="soft">Ligado a <b>@(Model.DiscordName ?? "a tua conta do Discord")</b>. "Entrar com o Discord" abre esta conta@(Model.HasPassword ? "; a palavra-passe continua a funcionar." : ". É a única forma de entrar até definires uma palavra-passe aqui em baixo.")</p>
+                }
+                else
+                {
+                    <p class="soft">Liga a tua conta do Discord para entrares com ela em vez da palavra-passe. Nada nas tuas partidas muda.</p>
+                }
+                @switch (Model.DiscordNote)
+                {
+                    case "linked":
+                        <p class="note ok">Discord ligado. Da próxima vez, usa "Entrar com o Discord".</p>
+                        break;
+                    case "unlinked":
+                        <p class="note">Discord desligado. Entra com a palavra-passe.</p>
+                        break;
+                    case "taken":
+                        <p class="note err">Essa conta do Discord já está ligada a outra conta aqui.</p>
+                        break;
+                    case "failed":
+                        <p class="note err">O Discord não terminou. Tenta outra vez.</p>
+                        break;
+                    case "needs-password":
+                        <p class="note err">O Discord é a única forma de entrar nesta conta. Define uma palavra-passe aqui em baixo antes de o desligar.</p>
+                        break;
+                }
+            </div>
+            @if (Model.DiscordLinked && Model.HasPassword)
+            {
+                <form method="post" action="/settings/discord/unlink">
+                    @Html.AntiForgeryToken()
+                    <button class="btn ghost" type="submit">Desligar</button>
+                </form>
+            }
+            else if (!Model.DiscordLinked)
+            {
+                <form method="post" action="/settings/discord">
+                    @Html.AntiForgeryToken()
+                    <button class="btn discord-btn" type="submit"><span class="discord-mark" aria-hidden="true"></span>Ligar o Discord</button>
+                </form>
+            }
+        </section>
+    }
+
+    <section class="card rise d2">
+        <h2>@(Model.HasPassword ? "Palavra-passe" : "Definir palavra-passe")</h2>
+        <form class="stack" method="post" action="/settings/password" autocomplete="off">
+            @Html.AntiForgeryToken()
+            @if (Model.HasPassword)
+            {
+                <label class="field"><span class="label">Palavra-passe atual</span><input name="currentPassword" type="password" autocomplete="current-password" required /></label>
+            }
+            else
+            {
+                <p class="soft">Criaste a conta com o Discord. Junta uma palavra-passe para entrares também com o nome de utilizador.</p>
+            }
+            <div class="two">
+                <label class="field"><span class="label">Nova palavra-passe</span><input name="newPassword" type="password" autocomplete="new-password" minlength="8" required /></label>
+                <label class="field"><span class="label">Outra vez</span><input name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required /></label>
+            </div>
+            <button class="btn" type="submit">@(Model.HasPassword ? "Mudar a palavra-passe" : "Definir a palavra-passe")</button>
+        </form>
+    </section>
+
+    @if (Model.IsAdmin && Model.Users.Count > 0)
+    {
+        <section class="card rise d3">
+            <h2>Contas</h2>
+            <ul class="people">
+                @foreach (var user in Model.Users)
+                {
+                    <li class="person">
+                        @Avatars.Get(user.UserName)
+                        <span class="person-text"><b>@user.UserName</b><small class="faint">@(user.Role == UserRole.Admin ? "Administrador" : "Membro") · @(user.LastSignInAt is { } at ? "última entrada " + Fmt.Ago(at) : "nunca entrou")</small></span>
+                        @if (user.Id != Model.UserId)
+                        {
+                            <form method="post" action="/settings/delete-user" class="push" data-confirm="Apagar @user.UserName e tudo o que tem? Não dá para desfazer.">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@user.Id" />
+                                <button class="icon-btn" type="submit" aria-label="Apagar @user.UserName" title="Apagar">@Icons.Get("trash")</button>
+                            </form>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <p class="faint small version">@AppPageModel.ProductName @AppPageModel.CurrentVersion · <a href="https://github.com/rodrigocoelho2/Tabula" rel="noopener" target="_blank">GitHub</a></p>
+</div>

@@ -1,0 +1,76 @@
+@model AppPageModel
+@{
+    Layout = "_Layout";
+    ViewData["App"] = true;
+    var current = Model.Section;
+    string? Current(AppSection s) => s == current ? "page" : null;
+    var tabs = new (AppSection Section, string Href, string Name)[]
+    {
+        (AppSection.Home, "/", "Início"),
+        (AppSection.Games, "/games", "Jogos"),
+        (AppSection.Plays, "/plays", "Partidas"),
+        (AppSection.Stats, "/stats", "Stats"),
+        (AppSection.Sleeves, "/sleeves", "Sleeves"),
+        (AppSection.Rules, "/rules", "Regras"),
+    };
+}
+<div class="app">
+    <header class="topbar">
+        <div class="topbar-in">
+            <a class="brand" href="/">@Icons.Logo(30)<span>Tabula</span></a>
+            <nav class="nav" aria-label="Tabula">
+                @foreach (var tab in tabs)
+                {
+                    <a href="@tab.Href" aria-current="@Current(tab.Section)">@tab.Name</a>
+                }
+            </nav>
+            <div class="top-acts">
+                <a class="btn ghost" href="/tonight" aria-current="@Current(AppSection.Tonight)">@Icons.Get("moon")<span>Esta noite</span></a>
+                <a class="btn" href="/plays/new">@Icons.Get("plus")<span>Partida</span></a>
+                <a class="icon-btn" href="/settings" aria-current="@Current(AppSection.Settings)" aria-label="Definições" title="Definições">@Icons.Get("settings")</a>
+                <a class="me" href="/settings" aria-label="A tua conta (@Model.UserName)">@Avatars.Get(Model.UserName)</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="page@(ViewData["Narrow"] is true ? " narrow" : string.Empty)" id="main">
+        @if (Model.Notice is { } notice)
+        {
+            <div class="msg ok rise" role="status">@Icons.Get("check")<p>@notice</p></div>
+        }
+        @if (Model.Problem is { } problem)
+        {
+            <div class="msg err rise" role="alert">@Icons.Get("info")<p>@problem</p></div>
+        }
+        @if (Model.Unavailable is { } unavailable)
+        {
+            <section class="empty rise">
+                <span class="empty-ico">@Icons.Get("server")</span>
+                <h1>O motor da Tabula não está a responder</h1>
+                <p>@unavailable</p>
+                <a class="btn ghost" href="">Tentar outra vez</a>
+            </section>
+            IgnoreBody();
+        }
+        else
+        {
+            @RenderBody()
+        }
+    </main>
+
+    <nav class="dock" aria-label="Tabula">
+        <a href="/" aria-current="@Current(AppSection.Home)">@Icons.Get("home")<span>Início</span></a>
+        <a href="/games" aria-current="@Current(AppSection.Games)">@Icons.Get("shelf")<span>Jogos</span></a>
+        <a class="dock-add" href="/plays/new" aria-current="@Current(AppSection.Plays)" aria-label="Registar partida">@Icons.Get("plus")</a>
+        <a href="/stats" aria-current="@Current(AppSection.Stats)">@Icons.Get("stats")<span>Stats</span></a>
+        <a href="/rules" aria-current="@Current(AppSection.Rules)">@Icons.Get("book")<span>Regras</span></a>
+    </nav>
+
+    <div class="toast" role="status" aria-live="polite" hidden></div>
+</div>
+@section Head {
+    @await RenderSectionAsync("Head", required: false)
+}
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}
