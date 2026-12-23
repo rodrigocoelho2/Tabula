@@ -515,7 +515,11 @@
        shown, the original comes in place of the thumb or banner (the response says so in Server-Timing); the page then
        draws the two copies (480 px for tiles, 1280 px for the game's page) and sends them back. From then on every page
        gets the small copy, kept by the browser for a year. */
-    const coverDone = new Set(JSON.parse(sessionStorage.getItem('tabula.covers') || '[]'));
+    // Pictures already sent (this page), and the ones the server took (this tab): a page left mid-way retries on the next.
+    const coverDone = new Set();
+    let coverSent = [];
+    try { coverSent = JSON.parse(sessionStorage.getItem('tabula.covers') || '[]'); } catch { }
+    coverSent.forEach(u => coverDone.add(u));
     const coverQueue = [];
     let coverBusy = false;
 
@@ -562,14 +566,17 @@
         try {
             const thumb = await coverEncode(img, 480);
             const banner = await coverEncode(img, 1280);
-            await fetch('/cover/sizes', {
+            const response = await fetch('/cover/sizes', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
                 credentials: 'same-origin',
                 body: JSON.stringify({ url: img.dataset.cover, thumb: thumb.data, thumbType: thumb.type, banner: banner.data, bannerType: banner.type }),
             });
-        } catch { /* next time */ }
-        try { sessionStorage.setItem('tabula.covers', JSON.stringify([...coverDone])); } catch { }
+            if (response.ok) {
+                coverSent.push(img.dataset.cover);
+                try { sessionStorage.setItem('tabula.covers', JSON.stringify(coverSent)); } catch { }
+            }
+        } catch { /* the next page tries again */ }
         coverBusy = false;
         setTimeout(coverNext, 150);
     }
