@@ -18,7 +18,7 @@
 <a class="back rise" href="@(game.Status == GameStatus.Wishlist ? "/wishlist" : "/games")">@Icons.Get("left")@(game.Status == GameStatus.Wishlist ? "Wishlist" : "Os teus jogos")</a>
 
 <section class="game-hero rise d1">
-    <partial name="_Box" model="game" />
+    <partial name="_Box" model="game" view-data='@(new ViewDataDictionary(ViewData) { { "Banner", true } })' />
     <div class="stack">
         <div>
             @if (game.Status == GameStatus.Wishlist)

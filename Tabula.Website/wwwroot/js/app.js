@@ -510,6 +510,75 @@
         });
     }
 
+    /* ---------- Games' pictures: the smaller copies, made once ----------
+       The server keeps each picture as it came from BoardGameGeek (often 3000 px and a few MB). The first time one is
+       shown, the original comes in place of the thumb or banner (the response says so in Server-Timing); the page then
+       draws the two copies (480 px for tiles, 1280 px for the game's page) and sends them back. From then on every page
+       gets the small copy, kept by the browser for a year. */
+    const coverDone = new Set(JSON.parse(sessionStorage.getItem('tabula.covers') || '[]'));
+    const coverQueue = [];
+    let coverBusy = false;
+
+    function coverIsOriginal(img) {
+        const entry = performance.getEntriesByName(img.currentSrc || img.src)[0];
+        if (entry && entry.serverTiming) return entry.serverTiming.some(t => t.name === 'cover' && t.description === 'original');
+        return false;
+    }
+
+    function coverCheck(img) {
+        const url = img.dataset.cover;
+        if (!url || coverDone.has(url) || !img.naturalWidth || !coverIsOriginal(img)) return;
+        coverDone.add(url);
+        coverQueue.push(img);
+        coverNext();
+    }
+
+    function coverCanvas(img, max, background) {
+        const w = img.naturalWidth, h = img.naturalHeight;
+        const r = Math.min(1, max / Math.max(w, h));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(w * r));
+        canvas.height = Math.max(1, Math.round(h * r));
+        const ctx = canvas.getContext('2d');
+        if (background) { ctx.fillStyle = background; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        return canvas;
+    }
+
+    async function coverEncode(img, max) {
+        const toBlob = (canvas, type, q) => new Promise(resolve => canvas.toBlob(resolve, type, q));
+        let blob = await toBlob(coverCanvas(img, max), 'image/webp', 0.82);
+        // Safari can't write WebP: JPEG then, over the app's background (JPEG has no transparency).
+        if (!blob || blob.type !== 'image/webp') blob = await toBlob(coverCanvas(img, max, '#10261F'), 'image/jpeg', 0.85);
+        const data = await new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result)); reader.readAsDataURL(blob); });
+        return { data: data.slice(data.indexOf(',') + 1), type: blob.type };
+    }
+
+    async function coverNext() {
+        if (coverBusy || !coverQueue.length) return;
+        coverBusy = true;
+        const img = coverQueue.shift();
+        try {
+            const thumb = await coverEncode(img, 480);
+            const banner = await coverEncode(img, 1280);
+            await fetch('/cover/sizes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': token },
+                credentials: 'same-origin',
+                body: JSON.stringify({ url: img.dataset.cover, thumb: thumb.data, thumbType: thumb.type, banner: banner.data, bannerType: banner.type }),
+            });
+        } catch { /* next time */ }
+        try { sessionStorage.setItem('tabula.covers', JSON.stringify([...coverDone])); } catch { }
+        coverBusy = false;
+        setTimeout(coverNext, 150);
+    }
+
+    document.querySelectorAll('img[data-cover]').forEach(img => {
+        if (img.complete && img.naturalWidth) coverCheck(img);
+        else img.addEventListener('load', () => coverCheck(img), { once: true });
+    });
+
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
         navigator.serviceWorker.register('/sw.js').catch(() => { });
     }

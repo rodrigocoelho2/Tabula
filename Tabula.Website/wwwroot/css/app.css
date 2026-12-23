@@ -332,6 +332,10 @@ a.tile:hover { border-color: var(--line-2); }
 .game-hero .box-art { border-radius: 26px; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); }
 .game-hero .box-art .abbr { font-size: 84px; }
 .game-hero h1 { font-size: clamp(32px, 4vw, 50px); }
+/* The game's page shows the whole picture, as it is, in the box's place (no square crop). */
+.box-art.banner { aspect-ratio: auto; display: block; background: none; }
+.box-art.banner img { position: relative; inset: auto; display: block; width: 100%; height: auto; }
+.box-art.banner .abbr { position: absolute; inset: 0; display: grid; place-items: center; }
 .facts { display: flex; flex-wrap: wrap; gap: 8px; }
 .facts .pill { font-size: 13px; padding: 7px 12px; }
 .game-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 22px; align-items: start; }

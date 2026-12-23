@@ -1,4 +1,4 @@
 @* A game's small tile: its picture, or its colour with two letters. Model: (name, colour, image url, size class). *@
 @model (string Name, string Color, string? ImageUrl, string Size)
 <span class="gt @Model.Size" style="--gc:@Model.Color" aria-hidden="true">@Fmt.Abbr(Model.Name)@if (!string.IsNullOrEmpty(Model.ImageUrl))
-{<img src="@Model.ImageUrl" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" />}</span>
+{<img src="@Covers.Src(Model.ImageUrl)" alt="" loading="lazy" decoding="async" data-cover="@(Covers.IsRemote(Model.ImageUrl) ? Model.ImageUrl : null)" onerror="this.remove()" />}</span>

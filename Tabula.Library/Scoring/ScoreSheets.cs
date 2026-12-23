@@ -69,6 +69,15 @@ public static class ScoreSheets
         ]),
         new("regicide", "Regicide", ScoreStyle.Cooperative, [], MetricLabel: "Reis derrotados", MetricMax: 12),
         new("sky-team", "Sky Team", ScoreStyle.Cooperative, [], MetricLabel: "Aeroporto"),
+        new("lairs", "Lairs", ScoreStyle.Points,
+        [
+            new("treasures-up", "Tesouros virados para cima", "A base mais os bónus (até 4 cartas)", 1),
+            new("treasures-down", "Tesouros virados para baixo", "1 ponto cada", 1),
+            new("monsters", "Monstros derrotados", "O 2.º vale 2 e o 3.º mais 4 (0, 2 ou 6)", 1),
+            new("exit", "Saída do covil", "4 a quem sai primeiro, 2 ao outro", 1, Max: 4),
+            new("other", "Outras pontuações", "Das expansões (as notas do mapa)", 1),
+        ],
+        Note: "Desempate: quem saiu primeiro do covil."),
         new("sagrada", "Sagrada", ScoreStyle.Points,
         [
             new("public", "Objetivos públicos", "A soma dos três", 1),

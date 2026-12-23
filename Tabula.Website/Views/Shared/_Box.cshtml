@@ -1,10 +1,15 @@
-@* A game's box art: its picture, or its colour with two big letters. *@
+@* A game's box art: its picture, or its colour with two big letters. With ViewData["Banner"], the whole picture as it
+   is (the game's page), instead of a square crop. *@
 @model GameDTO
-<div class="box-art" style="--gc:@Model.Color" data-vt="game-@Model.Id">
+@{
+    var hasImage = !string.IsNullOrEmpty(Model.ImageUrl);
+    var banner = ViewData["Banner"] is true && hasImage;
+}
+<div class="box-art@(banner ? " banner" : string.Empty)" style="--gc:@Model.Color" data-vt="game-@Model.Id">
     <span class="abbr" aria-hidden="true">@Fmt.Abbr(Model.Name)</span>
-    @if (!string.IsNullOrEmpty(Model.ImageUrl))
+    @if (hasImage)
     {
-        <img src="@Model.ImageUrl" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()" />
+        <img src="@Covers.Src(Model.ImageUrl, banner ? "banner" : "thumb")" alt="" loading="@(banner ? "eager" : "lazy")" decoding="async" data-cover="@(Covers.IsRemote(Model.ImageUrl) ? Model.ImageUrl : null)" onerror="this.parentElement.classList.remove('banner');this.remove()" />
     }
     @if (ViewData["Badges"] is true)
     {

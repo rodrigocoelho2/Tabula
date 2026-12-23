@@ -54,10 +54,15 @@ internal static class TabulaStartup
             services.AddSwaggerGen(o => o.EnableAnnotations());
         }
 
-        // Outgoing calls: BoardGameGeek, and Gemini (a big rulebook can take a while to read).
+        // Outgoing calls: BoardGameGeek, the games' pictures (downloaded once), and Gemini (a big rulebook can take a while to read).
         services.AddHttpClient(BggClient.HttpClientName, static client =>
         {
             client.Timeout = TimeSpan.FromSeconds(20);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
+        });
+        services.AddHttpClient(CoverService.HttpClientName, static client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
             client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
         });
         services.AddHttpClient(GeminiClient.HttpClientName, static client =>
@@ -76,12 +81,14 @@ internal static class TabulaStartup
         // Repositories
         services.AddSingleton<IUserRepository, UserRepository>();
         services.AddSingleton<IGameRepository, GameRepository>();
+        services.AddSingleton<ICoverRepository, CoverRepository>();
         services.AddSingleton<IPlayRepository, PlayRepository>();
         services.AddSingleton<IRuleRepository, RuleRepository>();
 
         // Services
         services.AddSingleton<IUserService, UserService>();
         services.AddSingleton<IGameService, GameService>();
+        services.AddSingleton<ICoverService, CoverService>();
         services.AddSingleton<IPlayService, PlayService>();
         services.AddSingleton<IRulesService, RulesService>();
 

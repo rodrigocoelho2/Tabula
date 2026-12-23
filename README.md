@@ -209,6 +209,11 @@ then gets a **BoardGameGeek** tab: search as you type, pick a result, and the fo
 weight from BGG's average, cooperative when BGG says so, the picture). Without a token, the starter shelf and adding by
 hand cover it.
 
+Pictures are fetched from their address **once**: the WebApi downloads each one the first time it's shown and keeps it
+in the `Cover` table. The page then makes two smaller copies in the browser (480 px for the shelf and tiles, 1280 px
+for the game's page, WebP where the browser can write it) and sends them back, so from then on every page gets the small
+copy and the browser keeps it for a year. A game's page shows its whole picture, uncropped.
+
 ## Sign in with Discord
 
 One Discord application can serve all the apps ([discord.com/developers](https://discord.com/developers/applications) →

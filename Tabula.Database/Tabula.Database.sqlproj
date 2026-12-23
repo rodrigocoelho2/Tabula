@@ -28,6 +28,7 @@
 
   <ItemGroup>
     <Build Include="Tables\dbo.CardGroup.sql" />
+    <Build Include="Tables\dbo.Cover.sql" />
     <Build Include="Tables\dbo.Game.sql" />
     <Build Include="Tables\dbo.Play.sql" />
     <Build Include="Tables\dbo.PlaySeat.sql" />
@@ -36,6 +37,9 @@
     <Build Include="Tables\dbo.Rulebook.sql" />
     <Build Include="Tables\dbo.SleeveStock.sql" />
     <Build Include="Tables\dbo.User.sql" />
+    <Build Include="StoredProcedures\Games\dbo.CoverGet.sql" />
+    <Build Include="StoredProcedures\Games\dbo.CoverSave.sql" />
+    <Build Include="StoredProcedures\Games\dbo.CoverSizesSave.sql" />
     <Build Include="StoredProcedures\Games\dbo.GameDelete.sql" />
     <Build Include="StoredProcedures\Games\dbo.GameGet.sql" />
     <Build Include="StoredProcedures\Games\dbo.GameList.sql" />

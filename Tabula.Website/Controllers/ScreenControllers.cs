@@ -225,6 +225,66 @@ public sealed class GamesController(TabulaClient apiClient) : WebsiteBaseControl
         Json(await CallAsync(() => Api.GameCardsAsync(new CardGroupsSaveRequest { UserId = UserId, GameId = id, Groups = groups })));
 
     /// <summary>Searches BoardGameGeek (as you type).</summary>
+    /// <summary>
+    /// A game's picture, through the app (the WebApi downloaded it once and keeps it). The browser keeps it for a year,
+    /// unless it's the original standing in for a smaller copy that isn't made yet.
+    /// </summary>
+    [HttpGet("/cover/{size}")]
+    public async Task<IActionResult> Cover(string size, string? u)
+    {
+        if (!Covers.Sizes.Contains(size) || !Covers.IsRemote(u))
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            if (await Api.GameCoverAsync(UserId, u!, size) is not { } picture)
+            {
+                Response.Headers.CacheControl = "no-store";
+                return NotFound();
+            }
+
+            Response.Headers.CacheControl = picture.Exact ? "private, max-age=31536000, immutable" : "private, no-cache";
+            if (!picture.Exact)
+            {
+                // The page reads this to make the smaller copies (wwwroot/js/app.js, "Games' pictures").
+                Response.Headers["Server-Timing"] = "cover;desc=\"original\"";
+            }
+
+            return File(picture.Content, picture.ContentType);
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or TabulaApiException)
+        {
+            Response.Headers.CacheControl = "no-store";
+            return StatusCode(503);
+        }
+    }
+
+    /// <summary>Keeps the two smaller copies of a picture, made by the page from the original.</summary>
+    [HttpPost("/cover/sizes")]
+    [ValidateAntiForgeryToken]
+    [RequestSizeLimit(8_000_000)]
+    public async Task<IActionResult> CoverSizes([FromBody] CoverSizesInput input)
+    {
+        try
+        {
+            return await Api.GameCoverSizesAsync(new CoverSizesRequest
+            {
+                UserId = UserId,
+                Url = input.Url,
+                Thumb = input.Thumb,
+                ThumbType = input.ThumbType,
+                Banner = input.Banner,
+                BannerType = input.BannerType,
+            }) ? NoContent() : BadRequest();
+        }
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or TabulaApiException)
+        {
+            return StatusCode(503);
+        }
+    }
+
     [HttpGet("/games/bgg")]
     public async Task<IActionResult> Bgg(string? q) => Json(await CallAsync(() => Api.GameBggSearchAsync(q)));
 

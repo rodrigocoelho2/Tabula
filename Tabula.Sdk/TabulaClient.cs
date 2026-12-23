@@ -105,6 +105,33 @@ public sealed class TabulaClient(HttpClient httpClient)
     /// <summary>Reads a BoardGameGeek game into the fields of a new game.</summary>
     public Task<GameSaveRequest> GameBggThingAsync(int id) => GetAsync<GameSaveRequest>($"game/bgg/thing?id={id.ToString(CultureInfo.InvariantCulture)}");
 
+    /// <summary>
+    /// A game's picture, kept by the WebApi (downloaded once from its address): thumb, banner or original. Null when the
+    /// account has no game with that picture or it couldn't be downloaded.
+    /// </summary>
+    public async Task<CoverPicture?> GameCoverAsync(string userId, string url, string size)
+    {
+        using var response = await httpClient.GetAsync($"game/cover?identifier={Uri.EscapeDataString(userId)}&url={Uri.EscapeDataString(url)}&size={Uri.EscapeDataString(size)}");
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        await EnsureSuccessAsync(response);
+        var exact = !response.Headers.TryGetValues("X-Tabula-Cover", out var values) || values.FirstOrDefault() != "original";
+        return new CoverPicture(
+            await response.Content.ReadAsByteArrayAsync(),
+            response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream",
+            exact);
+    }
+
+    /// <summary>Keeps the two smaller copies of a game's picture. False when they weren't kept.</summary>
+    public async Task<bool> GameCoverSizesAsync(CoverSizesRequest item)
+    {
+        using var response = await httpClient.PostAsJsonAsync("game/cover/sizes", item, SerializerOptions);
+        return response.IsSuccessStatusCode;
+    }
+
     // ----- Plays -----
 
     /// <summary>Every play and player.</summary>
