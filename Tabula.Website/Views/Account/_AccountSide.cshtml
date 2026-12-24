@@ -4,37 +4,65 @@
     var active = (string)ViewData["Tab"]!;
     var first = Model.IsFirstAccount && active == "create";
 
-    // The table behind the pitch: rows of game boxes in their colours (and a die now and then), sliding slowly.
+    // The table behind the pitch: the starter shelf's boxes scattered on the felt (seen from above, tilted away), a few
+    // dice among them, and the big die tumbling over it all, the same as on the landing page.
     var games = StarterShelf.All;
-    const int rows = 6;
-    const int perRow = 12;
-    string[] speeds = ["96s", "78s", "110s", "86s", "102s", "72s"];
-    string[] faces = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+
+    // Each box: which game, how it sits (b = big 2×2, w = wide 2×1, t = tall 1×2, "" = 1×1) and its small twist.
+    (int Game, string Shape, int Twist)[] boxes =
+    [
+        (3, "b", -3), (10, "", 4), (0, "t", -2), (9, "", 6), (6, "w", 2), (13, "", -5), (4, "b", 3),
+        (1, "", -4), (11, "t", 5), (2, "", -2), (8, "w", -6), (12, "", 3), (5, "", -3), (7, "b", 2),
+        (10, "w", -2), (0, "", 5), (13, "t", -4), (3, "", 3), (9, "", -6), (6, "", 4),
+    ];
+    // Dice on the table: where in the run they sit, and the face up.
+    var dice = new Dictionary<int, int> { [2] = 5, [9] = 2, [15] = 4, [19] = 1 };
+    int[][] pips = [[5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
+    string[] faces = ["f1", "f2", "f3", "f4", "f5", "f6"];
 }
 <aside class="au-side">
-    <div class="wall" aria-hidden="true">
-        @for (var r = 0; r < rows; r++)
-        {
-            <div class="wall-row@(r % 2 == 1 ? " back" : string.Empty)" style="--speed:@speeds[r % speeds.Length]">
-                @* Every row twice in a row: sliding by half its width loops without a seam. *@
-                @for (var copy = 0; copy < 2; copy++)
+    <div class="table" aria-hidden="true">
+        <div class="table-plane">
+            @for (var i = 0; i < boxes.Length; i++)
+            {
+                if (dice.TryGetValue(i, out var up))
                 {
-                    for (var i = 0; i < perRow; i++)
-                    {
-                        if ((i + r) % 5 == 3)
+                    <div class="tb-die" style="--tw:@((i * 17 % 40) - 20)deg">
+                        @for (var cell = 1; cell <= 9; cell++)
                         {
-                            <div class="wall-tile die"><span>@faces[(i + r) % faces.Length]</span></div>
+                            <i class="@(pips[up - 1].Contains(cell) ? "pip" : null)"></i>
                         }
-                        else
-                        {
-                            var game = games[((r * 5) + (i * 7)) % games.Count];
-                            <div class="wall-tile" style="--tint:@game.Color"><span>@Fmt.Abbr(game.Name)</span></div>
-                        }
-                    }
+                    </div>
                 }
-            </div>
-        }
+
+                var (index, shape, twist) = boxes[i];
+                var game = games[index % games.Count];
+                <div class="tb-box @shape" style="--tint:@game.Color;--tw:@(twist)deg;--d:@(i % 7)">
+                    <span class="tb-abbr">@Fmt.Abbr(game.Name)</span>
+                    <span class="tb-name">@game.Name</span>
+                </div>
+            }
+        </div>
     </div>
+
+    <div class="au-die" aria-hidden="true">
+        <div class="die-tilt">
+            <div class="die">
+                @for (var f = 0; f < 6; f++)
+                {
+                    <div class="face @faces[f]">
+                        @for (var cell = 1; cell <= 9; cell++)
+                        {
+                            <i class="@(pips[f].Contains(cell) ? "pip" : null)"></i>
+                        }
+                    </div>
+                }
+                <div class="core"></div>
+            </div>
+        </div>
+        <div class="die-shadow"></div>
+    </div>
+
     <div class="au-veil"></div>
     <div class="au-copy">
         <a class="brand big" href="/">@Icons.Logo(40)<span>Tabula</span></a>
@@ -46,12 +74,12 @@
             }
             else
             {
-                <h2 class="rise">Cada partida contada. Cada regra à mão.</h2>
+                <h2 class="rise">Cada partida contada.<br /><span>Cada regra à mão.</span></h2>
             }
             <ul class="au-points stagger">
-                <li>As partidas e quem ganhou, com a folha de pontuação de cada jogo</li>
-                <li>O que jogar esta noite, da tua prateleira</li>
-                <li>As regras respondidas pelo livro, com a página</li>
+                <li>@Icons.Get("trophy")<span>As partidas e quem ganhou, com a folha de pontuação de cada jogo</span></li>
+                <li>@Icons.Get("dice")<span>O que jogar esta noite, da tua prateleira</span></li>
+                <li>@Icons.Get("book")<span>As regras respondidas pelo livro, com a página</span></li>
             </ul>
         </div>
         <p class="au-foot">Self-hosted · .NET 10 · SQL Server · Docker</p>
