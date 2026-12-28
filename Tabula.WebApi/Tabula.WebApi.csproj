@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <!-- The engine: JSON API for the Website — accounts, the shelf, the plays and their stats, the sleeves and the rules assistant (Gemini over the rulebook PDFs).
+  <!-- The engine: JSON API for the Website — accounts, the shelf, the plays and their stats, the sleeves and the rules assistant (Claude over the rulebook PDFs).
        Owns the SQL Server data through the stored procedures of Tabula.Database. -->
   <PropertyGroup>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

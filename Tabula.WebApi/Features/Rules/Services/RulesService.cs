@@ -7,11 +7,12 @@ using Tabula.WebApi.Features.Games.Repositories;
 using Tabula.WebApi.Features.Rules.Models.DTOs;
 using Tabula.WebApi.Features.Rules.Models.Entities;
 using Tabula.WebApi.Features.Rules.Repositories;
+using Tabula.WebApi.Features.Users.Repositories;
 
 namespace Tabula.WebApi.Features.Rules.Services;
 
 /// <summary>
-/// The rules assistant: a game's rulebook PDF and the questions asked about it, answered by Gemini from that rulebook.
+/// The rules assistant: a game's rulebook PDF and the questions asked about it, answered by Claude from that rulebook.
 /// </summary>
 internal interface IRulesService
 {
@@ -30,7 +31,8 @@ internal interface IRulesService
 internal sealed class RulesService(
     IRuleRepository ruleRepository,
     IGameRepository gameRepository,
-    GeminiClient gemini,
+    RulesAiClient rulesAi,
+    IUserRepository userRepository,
     IGlobalizationHelper globalizationHelper,
     IOptions<TabulaOptions> options,
     ILogger<RulesService> logger) : IRulesService
@@ -55,7 +57,7 @@ internal sealed class RulesService(
             RulebookName = rulebook?.FileName,
             RulebookBytes = rulebook?.SizeBytes ?? 0,
             RulebookUploadedAt = rulebook is null ? null : DateTime.SpecifyKind(rulebook.UploadedAt, DateTimeKind.Utc),
-            AiEnabled = gemini.Enabled,
+            AiEnabled = await AiEnabledAsync(user),
             Questions = [.. questions.Select(ToDTO)],
         });
     }
@@ -78,7 +80,7 @@ internal sealed class RulesService(
             return (await ProblemsAsync<RuleQuestionDTO>()).AddError("Question", (await globalizationHelper.ValidationErrorAsync("Question", nameof(TranslationKeys.TooLong), MaxQuestion)).Message);
         }
 
-        if (!gemini.Enabled)
+        if (!await AiEnabledAsync(user))
         {
             return (await ProblemsAsync<RuleQuestionDTO>()).AddError(string.Empty, await globalizationHelper.TranslateAsync(nameof(TranslationKeys.AiOff)));
         }
@@ -94,17 +96,16 @@ internal sealed class RulesService(
         RuleAnswer answer;
         try
         {
-            answer = await gemini.AskAsync(
+            answer = await rulesAi.AskAsync(
                 game.Name,
                 rulebook.Content,
-                $"{rulebook.GameID}-{rulebook.UploadedAt.Ticks}",
                 question,
                 earlier,
                 cancellationToken);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException or IndexOutOfRangeException)
         {
-            logger.LogWarning(exception, "Gemini failed on {Game}", game.Name);
+            logger.LogWarning(exception, "The rules assistant failed on {Game}", game.Name);
             return (await ProblemsAsync<RuleQuestionDTO>()).AddError(string.Empty, await globalizationHelper.TranslateAsync(nameof(TranslationKeys.AiUnreachable), exception.Message));
         }
 
@@ -121,6 +122,10 @@ internal sealed class RulesService(
             AskedAt = DateTime.UtcNow,
         });
     }
+
+    /// <summary>The assistant is set up, and this account may use it.</summary>
+    private async Task<bool> AiEnabledAsync(Guid user) =>
+        rulesAi.Enabled && options.Value.AiAllows((await userRepository.GetAsync(user))?.Username);
 
     public async Task<ServiceApiResponse<RulesThreadDTO>> UploadAsync(RulebookUploadRequest item)
     {

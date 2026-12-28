@@ -1,4 +1,4 @@
-# Tabula.WebApi — accounts, the shelf, plays and stats, the sleeves and the rules assistant (Gemini). Not published on any port: only the website reaches it.
+# Tabula.WebApi — accounts, the shelf, plays and stats, the sleeves and the rules assistant (Claude). Not published on any port: only the website reaches it.
 # Build context: the solution folder.
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build

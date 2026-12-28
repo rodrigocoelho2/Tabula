@@ -38,14 +38,14 @@ step ".env"
 gen() { echo "Aa1$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 24)"; }
 get() { grep -m1 "^$1=" "$2" 2>/dev/null | cut -d= -f2- | sed "s/^['\"]//; s/['\"]$//"; }
 SA=$(get SQL_SA_PASSWORD "$SHARED")
-# A chave do Gemini que o Kardia ou o Obol já usam (só se o fornecedor deles for o Gemini).
+# A chave do claude-cli que o Kardia ou o Obol já usam (só se o fornecedor deles for o claude-cli).
 ai_key() {
   local app prefix provider k
   for app in Kardia Obol; do
     prefix=$(echo "$app" | tr '[:lower:]' '[:upper:]')
     provider=$(get "${prefix}_AI_PROVIDER" "$SELF/$app/.env" | tr '[:upper:]' '[:lower:]')
     k=$(get "${prefix}_AI_API_KEY" "$SELF/$app/.env")
-    if [ -n "$k" ] && { [ "$provider" = gemini ] || [ "$provider" = google ]; }; then echo "$k"; return; fi
+    if [ -n "$k" ] && { [ "$provider" = claude-cli ]; }; then echo "$k"; return; fi
   done
 }
 [ -n "$SA" ] || fail "o $SHARED não tem SQL_SA_PASSWORD"
@@ -65,7 +65,7 @@ if [ -f .env ]; then
   if ! grep -q "^TABULA_AI_API_KEY=." .env && [ -n "$(ai_key)" ]; then
     sed -i '/^TABULA_AI_API_KEY=/d' .env
     printf '\nTABULA_AI_API_KEY=%s\n' "$(ai_key)" >> .env
-    ok "chave do Gemini copiada do Kardia/Obol"
+    ok "chave do claude-cli copiada do Kardia/Obol"
   fi
 else
   cat > .env <<EOF
@@ -75,7 +75,7 @@ SQL_APP_PASSWORD=$APP_PW
 TABULA_API_KEY=$(gen)
 TABULA_SETUP_KEY=$(gen)
 
-# Assistente de regras: a mesma chave do Gemini do Kardia (ou do Obol).
+# Assistente de regras: a mesma chave do claude-cli do Kardia (ou do Obol).
 TABULA_AI_API_KEY=$(ai_key)
 TABULA_AI_MODEL=
 
@@ -190,4 +190,4 @@ echo
 echo "Feito. Abre http://<ip-do-nas>:$PORT e cria a primeira conta com o setup key:"
 echo "   $(get TABULA_SETUP_KEY .env)"
 echo "Guarda o .env no Vaultwarden:  sudo cat $APP/.env"
-grep -q "^TABULA_AI_API_KEY=." .env || echo "Nota: não encontrei a chave do Gemini no Kardia nem no Obol. Põe-na em TABULA_AI_API_KEY no .env e corre: sudo bash $APPS_SH atualizar tabula"
+grep -q "^TABULA_AI_API_KEY=." .env || echo "Nota: não encontrei a chave do claude-cli no Kardia nem no Obol. Põe-na em TABULA_AI_API_KEY no .env e corre: sudo bash $APPS_SH atualizar tabula"

@@ -36,7 +36,7 @@ services:
         max-file: "3"
 
   # The engine: accounts, the shelf, plays and stats, the sleeves and the rules assistant. Not published on any port:
-  # only the website reaches it, over the stack's own network. It reaches out to Gemini (when a question is asked) and
+  # only the website reaches it, over the stack's own network. It reaches out to the claude-cli container (when a question is asked) and
   # to BoardGameGeek (when its token is set).
   webapi:
     build:
@@ -54,8 +54,9 @@ services:
     environment:
       ConnectionStrings__Tabula: "Server=${SQL_SERVER:-shared-sql},1433;Database=Tabula;User Id=tabula;Password=${SQL_APP_PASSWORD};TrustServerCertificate=True"
       Tabula__ApiKey: ${TABULA_API_KEY:?Set TABULA_API_KEY in .env}
-      # The rules assistant: a Gemini API key (the same one Kardia and Obol use). Empty: the assistant is off.
+      # The rules assistant: the key of the claude-cli container (on sql-net), and who may use it. Empty: off.
       Tabula__AiApiKey: ${TABULA_AI_API_KEY:-}
+      Tabula__AiOnlyFor: ${TABULA_AI_ONLY_FOR:-}
       Tabula__AiModel: ${TABULA_AI_MODEL:-}
       # The language the answers are written in (empty: the language of the question).
       Tabula__AiLanguage: ${TABULA_AI_LANGUAGE:-}

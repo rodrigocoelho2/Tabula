@@ -8,28 +8,43 @@ public sealed class TabulaOptions
     /// <summary>The configuration section name.</summary>
     public const string SectionName = "Tabula";
 
-    /// <summary>The Gemini model used when none is set.</summary>
-    public const string DefaultAiModel = "gemini-3.8-flash";
+    /// <summary>The model used when none is set (the newest Claude Sonnet).</summary>
+    public const string DefaultAiModel = "sonnet";
 
     /// <summary>Gets or sets the key the Website must send in the x-api-key header. Never commit a real value.</summary>
     public string ApiKey { get; set; } = string.Empty;
 
     /// <summary>
-    /// Gets or sets the Gemini API key (https://aistudio.google.com → Get API key; the same key Kardia and Obol use).
+    /// Gets or sets the key of the claude-cli container (its BRIDGE_KEY; the same key Kardia and Obol use).
     /// Empty: the rules assistant is off. Never commit a real value.
     /// </summary>
     public string AiApiKey { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets the Gemini model (empty: <see cref="DefaultAiModel"/>).</summary>
+    /// <summary>Gets or sets the model (empty: <see cref="DefaultAiModel"/>).</summary>
     public string AiModel { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets the Gemini API address.</summary>
-    public string AiBaseUrl { get; set; } = "https://generativelanguage.googleapis.com/";
+    /// <summary>Gets or sets the address of the claude-cli container (an OpenAI-style chat API that takes PDFs).</summary>
+    public string AiBaseUrl { get; set; } = "http://claude-cli:8080/v1";
 
     /// <summary>
     /// Gets or sets the language the rules assistant answers in. Empty: the language the question was asked in.
     /// </summary>
     public string AiLanguage { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Gets or sets who may use the AI: user names separated by commas. Empty: nobody, because
+    /// the answers come from the owner's own Claude plan, which is for one person.
+    /// </summary>
+    public string AiOnlyFor { get; set; } = string.Empty;
+
+    /// <summary>Whether an account may use the AI.</summary>
+    /// <param name="userName">The account's user name.</param>
+    /// <returns>True when it may.</returns>
+    public bool AiAllows(string? userName)
+    {
+        var names = (AiOnlyFor ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return names.Contains((userName ?? string.Empty).Trim(), StringComparer.OrdinalIgnoreCase);
+    }
 
     /// <summary>
     /// Gets or sets a BoardGameGeek application token (https://boardgamegeek.com/applications), for searching BGG and
@@ -53,6 +68,6 @@ public sealed class TabulaOptions
     /// <summary>Gets a value indicating whether BoardGameGeek is on.</summary>
     public bool HasBgg => !string.IsNullOrWhiteSpace(BggToken);
 
-    /// <summary>Gets the Gemini model in use.</summary>
+    /// <summary>Gets the model in use.</summary>
     public string Model => string.IsNullOrWhiteSpace(AiModel) ? DefaultAiModel : AiModel.Trim();
 }

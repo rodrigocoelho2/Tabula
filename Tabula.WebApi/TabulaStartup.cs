@@ -27,7 +27,7 @@ internal static class TabulaStartup
 
     /// <summary>
     /// Registers every service. All services and repositories are singletons; each repository is registered before its
-    /// service. With a Gemini key the rules assistant is on; with a BoardGameGeek token, BGG search is.
+    /// service. With the claude-cli key the rules assistant is on; with a BoardGameGeek token, BGG search is.
     /// </summary>
     /// <param name="services">The service collection.</param>
     /// <param name="configuration">The configuration.</param>
@@ -54,7 +54,7 @@ internal static class TabulaStartup
             services.AddSwaggerGen(o => o.EnableAnnotations());
         }
 
-        // Outgoing calls: BoardGameGeek, the games' pictures (downloaded once), and Gemini (a big rulebook can take a while to read).
+        // Outgoing calls: BoardGameGeek, the games' pictures (downloaded once), and Claude (a big rulebook can take a while to read).
         services.AddHttpClient(BggClient.HttpClientName, static client =>
         {
             client.Timeout = TimeSpan.FromSeconds(20);
@@ -65,9 +65,9 @@ internal static class TabulaStartup
             client.Timeout = TimeSpan.FromSeconds(30);
             client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
         });
-        services.AddHttpClient(GeminiClient.HttpClientName, static client =>
+        services.AddHttpClient(RulesAiClient.HttpClientName, static client =>
         {
-            client.Timeout = TimeSpan.FromMinutes(3);
+            client.Timeout = TimeSpan.FromMinutes(5);
             client.DefaultRequestHeaders.UserAgent.ParseAdd(UserAgent);
         });
 
@@ -76,7 +76,7 @@ internal static class TabulaStartup
         services.AddSingleton<IGlobalizationHelper, GlobalizationHelper>();
         services.AddSingleton<ISqlConnectionFactory, SqlConnectionFactory>();
         services.AddSingleton<BggClient>();
-        services.AddSingleton<GeminiClient>();
+        services.AddSingleton<RulesAiClient>();
 
         // Repositories
         services.AddSingleton<IUserRepository, UserRepository>();
@@ -111,7 +111,7 @@ internal static class TabulaStartup
         var settings = app.Services.GetRequiredService<IOptions<TabulaOptions>>().Value;
         app.Logger.LogInformation(
             "Rules assistant: {Ai}",
-            settings.HasAi ? "Gemini (" + settings.Model + ")" : "off (set TABULA_AI_API_KEY, the Gemini key)");
+            settings.HasAi ? "Claude (" + settings.Model + ")" : "off (set TABULA_AI_API_KEY, the key of the claude-cli container)");
         app.Logger.LogInformation(
             "BoardGameGeek: {Bgg}",
             settings.HasBgg ? "on" : "off (set BGG_TOKEN to search BGG; the starter shelf and adding by hand work without it)");

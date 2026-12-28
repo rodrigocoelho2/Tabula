@@ -19,10 +19,10 @@ public sealed class HealthDTO
     /// <summary>Gets or sets what went wrong, when it isn't ok.</summary>
     public string? Problem { get; set; }
 
-    /// <summary>Gets or sets a value indicating whether the rules assistant (Gemini) is on.</summary>
+    /// <summary>Gets or sets a value indicating whether the rules assistant (Claude) is on.</summary>
     public bool AiEnabled { get; set; }
 
-    /// <summary>Gets or sets the Gemini model in use.</summary>
+    /// <summary>Gets or sets the model in use.</summary>
     public string? AiModel { get; set; }
 
     /// <summary>Gets or sets a value indicating whether BoardGameGeek is on.</summary>

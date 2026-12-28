@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -7,22 +6,19 @@ using Microsoft.Extensions.Options;
 namespace Tabula.WebApi.Features.Rules.Services;
 
 /// <summary>
-/// Gemini, reading a rulebook PDF: the PDF goes with the question (Gemini reads PDFs natively, pages and pictures
-/// included), and the answer comes back as JSON with where in the rulebook it was found. Rulebooks over 15 MB are
-/// uploaded once through Gemini's Files API and reused for 47 hours (Gemini keeps them 48).
+/// Claude, reading a rulebook PDF: the PDF goes with the question (pages and pictures included), and the answer comes
+/// back as JSON with where in the rulebook it was found. It speaks the OpenAI chat API of the claude-cli container, which
+/// answers with the owner's own Claude plan.
 /// </summary>
 /// <param name="httpClientFactory">Makes the HTTP client.</param>
 /// <param name="options">The key, model and language.</param>
-/// <param name="timeProvider">The clock (for the uploaded files' expiry).</param>
-internal sealed class GeminiClient(IHttpClientFactory httpClientFactory, IOptions<TabulaOptions> options, TimeProvider timeProvider)
+internal sealed class RulesAiClient(IHttpClientFactory httpClientFactory, IOptions<TabulaOptions> options)
 {
     /// <summary>The name of the HTTP client.</summary>
-    public const string HttpClientName = "gemini";
+    public const string HttpClientName = "rules-ai";
 
-    /// <summary>PDFs up to this size go inline with each question.</summary>
-    internal const int InlineLimit = 15 * 1024 * 1024;
-
-    private static readonly ConcurrentDictionary<string, (string Uri, DateTimeOffset Expires)> Uploaded = new(StringComparer.Ordinal);
+    /// <summary>The largest PDF Claude takes with a question (32 MB once encoded, with room to spare).</summary>
+    internal const int PdfLimit = 22 * 1024 * 1024;
 
     /// <summary>Gets a value indicating whether a key is set.</summary>
     public bool Enabled => options.Value.HasAi;
@@ -32,7 +28,6 @@ internal sealed class GeminiClient(IHttpClientFactory httpClientFactory, IOption
     /// </summary>
     /// <param name="gameName">The game.</param>
     /// <param name="pdf">The rulebook.</param>
-    /// <param name="pdfKey">A key that changes when the rulebook changes (for the uploaded copy).</param>
     /// <param name="question">The question.</param>
     /// <param name="earlier">The last questions and answers, oldest first (for follow-ups like "and if…").</param>
     /// <param name="cancellationToken">Cancels the call.</param>
@@ -40,39 +35,49 @@ internal sealed class GeminiClient(IHttpClientFactory httpClientFactory, IOption
     public async Task<RuleAnswer> AskAsync(
         string gameName,
         byte[] pdf,
-        string pdfKey,
         string question,
         IReadOnlyList<(string Question, string Answer)> earlier,
         CancellationToken cancellationToken)
     {
-        object pdfPart = pdf.Length <= InlineLimit
-            ? new { inlineData = new { mimeType = "application/pdf", data = Convert.ToBase64String(pdf) } }
-            : new { fileData = new { mimeType = "application/pdf", fileUri = await UploadAsync(pdf, pdfKey, gameName, cancellationToken) } };
-
-        var body = new
+        if (pdf.Length > PdfLimit)
         {
-            systemInstruction = new { parts = new[] { new { text = SystemPrompt(gameName, options.Value.AiLanguage) } } },
-            contents = new[]
-            {
-                new { role = "user", parts = new[] { pdfPart, new { text = UserPrompt(question, earlier) } } },
-            },
-            generationConfig = new { temperature = 0.2, responseMimeType = "application/json" },
-        };
+            throw new HttpRequestException($"o PDF tem mais de {PdfLimit / 1024 / 1024} MB");
+        }
 
         var settings = options.Value;
-        using var request = new HttpRequestMessage(HttpMethod.Post, Base() + "v1beta/models/" + Uri.EscapeDataString(settings.Model) + ":generateContent")
+        using var request = new HttpRequestMessage(HttpMethod.Post, settings.AiBaseUrl.Trim().TrimEnd('/') + "/chat/completions")
         {
-            Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json"),
+            Content = new StringContent(Body(settings.Model, SystemPrompt(gameName, settings.AiLanguage), pdf, UserPrompt(question, earlier)), Encoding.UTF8, "application/json"),
         };
-        request.Headers.TryAddWithoutValidation("x-goog-api-key", settings.AiApiKey.Trim());
-        using var response = await Client().SendAsync(request, cancellationToken);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.AiApiKey.Trim());
+        using var response = await httpClientFactory.CreateClient(HttpClientName).SendAsync(request, cancellationToken);
         using var document = await ReadAsync(response, cancellationToken);
-
-        var text = string.Concat(document.RootElement.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts").EnumerateArray()
-            .Where(static part => !(part.TryGetProperty("thought", out var thought) && thought.ValueKind == JsonValueKind.True))
-            .Select(static part => part.TryGetProperty("text", out var t) ? t.GetString() : null));
-        return Parse(text);
+        return Parse(document.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString());
     }
+
+    /// <summary>The request: the instructions, then the PDF and the question together.</summary>
+    /// <param name="model">The model.</param>
+    /// <param name="system">The instructions.</param>
+    /// <param name="pdf">The rulebook.</param>
+    /// <param name="question">The question.</param>
+    /// <returns>The JSON.</returns>
+    internal static string Body(string model, string system, byte[] pdf, string question) => JsonSerializer.Serialize(new
+    {
+        model,
+        messages = new object[]
+        {
+            new { role = "system", content = system },
+            new
+            {
+                role = "user",
+                content = new object[]
+                {
+                    new { type = "file", file = new { filename = "rulebook.pdf", file_data = "data:application/pdf;base64," + Convert.ToBase64String(pdf) } },
+                    new { type = "text", text = question },
+                },
+            },
+        },
+    });
 
     /// <summary>
     /// Reads the model's JSON ({"answer":…,"found":…,"sources":[{"page":…,"section":…}]}); anything else becomes the
@@ -145,58 +150,6 @@ internal sealed class GeminiClient(IHttpClientFactory httpClientFactory, IOption
 
         return text.Append("\nNow the question: ").Append(question).ToString();
     }
-
-    private async Task<string> UploadAsync(byte[] pdf, string key, string gameName, CancellationToken cancellationToken)
-    {
-        if (Uploaded.TryGetValue(key, out var cached) && cached.Expires > timeProvider.GetUtcNow())
-        {
-            return cached.Uri;
-        }
-
-        var apiKey = options.Value.AiApiKey.Trim();
-        using var start = new HttpRequestMessage(HttpMethod.Post, Base() + "upload/v1beta/files")
-        {
-            Content = new StringContent(JsonSerializer.Serialize(new { file = new { display_name = gameName + " rulebook" } }), Encoding.UTF8, "application/json"),
-        };
-        start.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey);
-        start.Headers.TryAddWithoutValidation("X-Goog-Upload-Protocol", "resumable");
-        start.Headers.TryAddWithoutValidation("X-Goog-Upload-Command", "start");
-        start.Headers.TryAddWithoutValidation("X-Goog-Upload-Header-Content-Length", pdf.Length.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        start.Headers.TryAddWithoutValidation("X-Goog-Upload-Header-Content-Type", "application/pdf");
-        using var started = await Client().SendAsync(start, cancellationToken);
-        if (!started.IsSuccessStatusCode || !started.Headers.TryGetValues("x-goog-upload-url", out var urls))
-        {
-            throw new HttpRequestException($"o envio do PDF falhou ({(int)started.StatusCode})");
-        }
-
-        using var upload = new HttpRequestMessage(HttpMethod.Post, urls.First()) { Content = new ByteArrayContent(pdf) };
-        upload.Content.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
-        upload.Headers.TryAddWithoutValidation("X-Goog-Upload-Offset", "0");
-        upload.Headers.TryAddWithoutValidation("X-Goog-Upload-Command", "upload, finalize");
-        using var uploaded = await Client().SendAsync(upload, cancellationToken);
-        using var file = await ReadAsync(uploaded, cancellationToken);
-        var info = file.RootElement.GetProperty("file");
-        var uri = info.GetProperty("uri").GetString() ?? throw new HttpRequestException("o Gemini não devolveu o ficheiro");
-        var name = info.GetProperty("name").GetString();
-
-        // A PDF is processed for a few seconds before it can be used.
-        for (var i = 0; i < 30 && info.TryGetProperty("state", out var state) && state.GetString() == "PROCESSING" && name is not null; i++)
-        {
-            await Task.Delay(TimeSpan.FromSeconds(2), cancellationToken);
-            using var poll = new HttpRequestMessage(HttpMethod.Get, Base() + "v1beta/" + name);
-            poll.Headers.TryAddWithoutValidation("x-goog-api-key", apiKey);
-            using var polled = await Client().SendAsync(poll, cancellationToken);
-            using var again = await ReadAsync(polled, cancellationToken);
-            info = again.RootElement.Clone();
-        }
-
-        Uploaded[key] = (uri, timeProvider.GetUtcNow().AddHours(47));
-        return uri;
-    }
-
-    private HttpClient Client() => httpClientFactory.CreateClient(HttpClientName);
-
-    private string Base() => options.Value.AiBaseUrl.TrimEnd('/') + "/";
 
     private static async Task<JsonDocument> ReadAsync(HttpResponseMessage response, CancellationToken cancellationToken)
     {

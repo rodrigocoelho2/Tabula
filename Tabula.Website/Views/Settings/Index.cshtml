@@ -85,13 +85,13 @@
         <h2>Assistente de regras</h2>
         @if (ai)
         {
-            <p class="status-line"><span class="dot on"></span>Ligado: Gemini (@Model.Health!.AiModel).</p>
-            <p class="soft">Quando perguntas, o PDF do livro de regras vai com a pergunta e o Gemini responde só com o que lá está, com a página. Os livros ficam no teu servidor.</p>
+            <p class="status-line"><span class="dot on"></span>Ligado: Claude (@Model.Health!.AiModel).</p>
+            <p class="soft">Quando perguntas, o PDF do livro de regras vai com a pergunta e a Claude responde só com o que lá está, com a página. Os livros ficam no teu servidor.</p>
         }
         else
         {
             <p class="status-line"><span class="dot"></span>Desligado.</p>
-            <p class="soft">Põe a chave do Gemini em <code>TABULA_AI_API_KEY</code> no <code>.env</code> (é a mesma do Kardia e do Obol; uma nova cria-se em <a href="https://aistudio.google.com" rel="noopener" target="_blank">aistudio.google.com</a>) e reinicia o stack.</p>
+            <p class="soft">Põe a chave do container <code>claude-cli</code> em <code>TABULA_AI_API_KEY</code> e o teu nome de utilizador em <code>TABULA_AI_ONLY_FOR</code> no <code>.env</code>, e reinicia o stack.</p>
         }
     </section>
 

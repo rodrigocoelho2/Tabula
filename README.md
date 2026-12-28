@@ -5,7 +5,7 @@
 <p align="center">
   A <b>self-hosted</b> companion for a board game collection: every play and who won, with a <b>score sheet per game</b>
   that adds itself up, the head-to-head against the people you play with, <b>what to play tonight</b> picked from your
-  own shelf, the <b>sleeves</b> still to buy, and a <b>rules referee</b> that answers from the game's rulebook PDF (Gemini),
+  own shelf, the <b>sleeves</b> still to buy, and a <b>rules referee</b> that answers from the game's rulebook PDF (Claude),
   with the page. On the phone and on the computer, on your own server. The app is in European Portuguese.
 </p>
 
@@ -13,7 +13,7 @@
   <img alt=".NET 10" src="https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white">
   <img alt="ASP.NET Core" src="https://img.shields.io/badge/ASP.NET%20Core-WebApi%20%2B%20MVC-5C2D91">
   <img alt="SQL Server" src="https://img.shields.io/badge/SQL%20Server-Dapper%20%2B%20stored%20procedures-CC2927?logo=microsoftsqlserver&logoColor=white">
-  <img alt="Gemini" src="https://img.shields.io/badge/Gemini-rules%20from%20the%20PDF-8E75B2?logo=googlegemini&logoColor=white">
+  <img alt="Claude" src="https://img.shields.io/badge/Claude-rules%20from%20the%20PDF-D97757?logo=claude&logoColor=white">
   <img alt="BoardGameGeek" src="https://img.shields.io/badge/BoardGameGeek-optional-FF5100">
   <img alt="Docker" src="https://img.shields.io/badge/Docker-UGREEN%20NAS-2496ED?logo=docker&logoColor=white">
   <img alt="PWA" src="https://img.shields.io/badge/PWA-phone%20%2B%20computer-F2B33D">
@@ -23,7 +23,7 @@
   <a href="#features">Features</a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#deploying-on-the-nas">Deploying on the NAS</a> ·
-  <a href="#the-rules-referee-gemini">Gemini</a> ·
+  <a href="#the-rules-referee-claude">Claude</a> ·
   <a href="#boardgamegeek">BoardGameGeek</a> ·
   <a href="#sign-in-with-discord">Discord</a> ·
   <a href="#development">Development</a>
@@ -88,7 +88,7 @@
 - Upload a game's **rulebook PDF** (kept on your server) and **read it in the app** from the game's page: the pages one
   under the other, a page counter and zoom that float at the bottom, and a **search** through the whole book (accents
   and case don't matter) that lists the pages and marks the word on them. Works the same on the phone.
-- And ask: Gemini reads the PDF with the question and answers **only from it**, briefly, in the language you asked in,
+- And ask: Claude reads the PDF with the question and answers **only from it**, briefly, in the language you asked in,
   with **the page and section**: tap it to open the rulebook at that page. It says so when the rulebook doesn't settle
   it. Follow-ups ("e se…") know the last questions.
 
@@ -117,7 +117,7 @@ Tabula joins the other apps on Prometheus: its own folder next to them, the **sh
 stack** managed by `apps.sh`. Run these over SSH.
 
 **The quick way**: clone it next to the other apps and run the setup script. It writes the `.env` (the sa password from
-`shared-sql`, new random keys, **the Gemini key from Kardia's or Obol's `.env`** when they use Gemini, and the Discord
+`shared-sql`, new random keys, **the claude-cli key from Kardia's or Obol's `.env`** when they use it, and the Discord
 credentials from Ludex's), builds on the NAS, adds Tabula to `apps.py`, creates the Portainer stack, checks the database
 and the `tabula` login (and that it can't open the other apps' databases), and adds a Tabula card to Homepage.
 
@@ -146,7 +146,7 @@ games ticked.
    - `SQL_APP_PASSWORD`: a new password for the `tabula` login (`.env.example` has a one-liner that makes one). You
      don't create the login: db-deploy does.
    - `TABULA_API_KEY`, `TABULA_SETUP_KEY`: two more random strings.
-   - `TABULA_AI_API_KEY`: the Gemini key (the same as `KARDIA_AI_API_KEY` / `OBOL_AI_API_KEY`).
+   - `TABULA_AI_API_KEY`: the key of the `claude-cli` container (the same as `KARDIA_AI_API_KEY` / `OBOL_AI_API_KEY`).
    - `BGG_TOKEN`: optional, see [BoardGameGeek](#boardgamegeek).
 
 2. **Build it, and make the volume for the sign-in keys**
@@ -187,14 +187,14 @@ sudo bash /volume1/docker/_scripts/apps/apps.sh atualizar tabula
 Server, set `SQL_SERVER` in `.env` to its container name (on `sql-net`) and run
 `docker network create nas-net && docker compose up -d --build`.
 
-## The rules referee (Gemini)
+## The rules referee (Claude)
 
-Set `TABULA_AI_API_KEY` to a Gemini API key ([aistudio.google.com](https://aistudio.google.com) → Get API key; the one
-Kardia and Obol use works) and update. The model is `gemini-3.8-flash` unless `TABULA_AI_MODEL` says otherwise.
+Claude answers through the `claude-cli` container on `sql-net`: the Claude Code CLI, signed in with my own Claude plan,
+behind a small chat API. It's for one person, so it only answers the account in `TABULA_AI_ONLY_FOR`. Set
+`TABULA_AI_API_KEY` to that container's key. The model is the newest Sonnet unless `TABULA_AI_MODEL` says otherwise.
 
 - Rulebooks are stored in the database (one PDF per game, up to `TABULA_RULEBOOK_MB`, 40 MB by default) and only leave
-  the server when you ask: PDFs up to 15 MB go inline with the question; bigger ones are uploaded once through Gemini's
-  Files API and reused for two days.
+  the server when you ask. Claude reads PDFs up to 22 MB.
 - Answers come back as JSON (answer, whether the rulebook settled it, page and section) and are kept with the
   question, so the thread is there next time.
 - Without a key, rulebooks can still be uploaded and read; the chat waits for the key.
@@ -225,16 +225,16 @@ your app → OAuth2): put its Client ID and Client Secret in `DISCORD_CLIENT_ID`
 ```
 Tabula.Database    SQL Server project: tables, stored procedures, and the app login (post-deploy) → dacpac
 Tabula.Library     shared enums, the starter shelf, the score sheets, the sleeve sizes, ServiceApiResponse
-Tabula.WebApi      the engine: accounts, games and cards, players and plays, stats, tonight's pick, sleeves, rules (Gemini), BGG
+Tabula.WebApi      the engine: accounts, games and cards, players and plays, stats, tonight's pick, sleeves, rules (Claude), BGG
 Tabula.Sdk         typed client of the WebApi (the Website's only way in)
 Tabula.Website     the app: ASP.NET Core MVC, Razor views, the landing page, one stylesheet and one script, a PWA
-Tabula.UnitTest    score sheets and winners, stats and head-to-head, the picker, the sleeves list, the starter shelf, Gemini's answers, the SDK contract
+Tabula.UnitTest    score sheets and winners, stats and head-to-head, the picker, the sleeves list, the starter shelf, Claude's answers, the SDK contract
 ```
 
 - Every database call is a stored procedure through Dapper; no SQL in C#.
 - The Website never references the WebApi: `Tabula.Sdk` carries copies of the DTOs, and a test checks they match.
 - The rules that decide things are plain functions with their own tests: `ScoreSheets` and `PlayService.Score` (totals
-  and winners), `StatsCalculator`, `Picker`, `SleeveCalculator`, `GeminiClient.Parse`.
+  and winners), `StatsCalculator`, `Picker`, `SleeveCalculator`, `RulesAiClient.Parse`.
 - Builds and checks happen on the NAS (`apps.sh atualizar tabula`); there is no GitHub Actions workflow.
 - Locally: copy the two `appsettings.Development.json.example` files to `appsettings.Development.json`, point the
   WebApi at a SQL Server, and run both projects (`Tabula.WebApi` on :5103, `Tabula.Website` on :5104).

@@ -84,7 +84,7 @@
                         <span class="empty-ico">@Icons.Get("upload")</span>
                         <div class="row-main">
                             <b>Carrega o livro de regras</b>
-                            <span class="muted small">Um PDF até @Model.MaxMegabytes MB. Fica guardado no teu servidor; vai para o Gemini só quando perguntas.</span>
+                            <span class="muted small">Um PDF até @Model.MaxMegabytes MB. Fica guardado no teu servidor; vai para a Claude só quando perguntas.</span>
                         </div>
                     </div>
                     <div class="row-line">
@@ -96,7 +96,7 @@
 
             @if (!Model.AiEnabled)
             {
-                <p class="note">O assistente está desligado: põe a chave do Gemini em <code>TABULA_AI_API_KEY</code> no <code>.env</code> (a mesma do Kardia e do Obol) e reinicia o stack.</p>
+                <p class="note">O assistente está desligado para esta conta. Liga-se com <code>TABULA_AI_API_KEY</code> e <code>TABULA_AI_ONLY_FOR</code> no <code>.env</code>.</p>
             }
 
             <div class="chat" data-chat data-game="@t.GameId">

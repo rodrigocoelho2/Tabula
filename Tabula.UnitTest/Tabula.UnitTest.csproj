@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Unit tests: the score sheets and who wins, the stats and the head-to-head, tonight's pick, the sleeves
-       shopping list, the starter shelf, reading Gemini's answers, passwords and the SDK contract. No database, no network. -->
+       shopping list, the starter shelf, reading Claude's answers, passwords and the SDK contract. No database, no network. -->
   <PropertyGroup>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
