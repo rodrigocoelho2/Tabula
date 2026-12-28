@@ -34,15 +34,26 @@ public sealed class RulesAiTests
         Assert.Empty(answer.Sources);
     }
 
-    [Fact]
-    public void Body_HasThePdfBeforeTheQuestion()
+    [Theory]
+    [InlineData(8)]
+    [InlineData(49_152)]
+    [InlineData(200_001)]
+    public async Task Request_HasThePdfWhole_ThenTheQuestion(int size)
     {
-        using var body = System.Text.Json.JsonDocument.Parse(RulesAiClient.Body("sonnet", "És o árbitro.", "%PDF-1.7"u8.ToArray(), "Quantas moedas?"));
+        var pdf = new byte[size];
+        new Random(7).NextBytes(pdf);
+        using var content = new QuestionContent("sonnet", "És o árbitro.", pdf, "Quantas moedas @@PDF@@?");
+        var sent = await content.ReadAsByteArrayAsync();
+
+        Assert.Equal(content.Headers.ContentLength, sent.Length);
+        using var body = System.Text.Json.JsonDocument.Parse(sent);
         var messages = body.RootElement.GetProperty("messages");
-        Assert.Equal("És o árbitro.", messages[0].GetProperty("content").GetString());
-        var parts = messages[1].GetProperty("content");
-        Assert.Equal("data:application/pdf;base64,JVBERi0xLjc=", parts[0].GetProperty("file").GetProperty("file_data").GetString());
-        Assert.Equal("Quantas moedas?", parts[1].GetProperty("text").GetString());
+        Assert.Equal("És o árbitro.", messages[1].GetProperty("content").GetString());
+        var parts = messages[0].GetProperty("content");
+        var data = parts[0].GetProperty("file").GetProperty("file_data").GetString()!;
+        Assert.StartsWith("data:application/pdf;base64,", data, StringComparison.Ordinal);
+        Assert.Equal(pdf, Convert.FromBase64String(data["data:application/pdf;base64,".Length..]));
+        Assert.Equal("Quantas moedas @@PDF@@?", parts[1].GetProperty("text").GetString());
     }
 
     [Fact]

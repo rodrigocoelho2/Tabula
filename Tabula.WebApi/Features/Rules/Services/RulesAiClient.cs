@@ -1,3 +1,5 @@
+using System.Buffers.Text;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -39,37 +41,13 @@ internal sealed class RulesAiClient(IHttpClientFactory httpClientFactory, IOptio
         var settings = options.Value;
         using var request = new HttpRequestMessage(HttpMethod.Post, settings.AiBaseUrl.Trim().TrimEnd('/') + "/chat/completions")
         {
-            Content = new StringContent(Body(settings.Model, SystemPrompt(gameName, settings.AiLanguage), pdf, UserPrompt(question, earlier)), Encoding.UTF8, "application/json"),
+            Content = new QuestionContent(settings.Model, SystemPrompt(gameName, settings.AiLanguage), pdf, UserPrompt(question, earlier)),
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.AiApiKey.Trim());
         using var response = await httpClientFactory.CreateClient(HttpClientName).SendAsync(request, cancellationToken);
         using var document = await ReadAsync(response, cancellationToken);
         return Parse(document.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString());
     }
-
-    /// <summary>The request: the instructions, then the PDF and the question together.</summary>
-    /// <param name="model">The model.</param>
-    /// <param name="system">The instructions.</param>
-    /// <param name="pdf">The rulebook.</param>
-    /// <param name="question">The question.</param>
-    /// <returns>The JSON.</returns>
-    internal static string Body(string model, string system, byte[] pdf, string question) => JsonSerializer.Serialize(new
-    {
-        model,
-        messages = new object[]
-        {
-            new { role = "system", content = system },
-            new
-            {
-                role = "user",
-                content = new object[]
-                {
-                    new { type = "file", file = new { filename = "rulebook.pdf", file_data = "data:application/pdf;base64," + Convert.ToBase64String(pdf) } },
-                    new { type = "text", text = question },
-                },
-            },
-        },
-    });
 
     /// <summary>
     /// Reads the model's JSON ({"answer":…,"found":…,"sources":[{"page":…,"section":…}]}); anything else becomes the
@@ -175,3 +153,71 @@ internal sealed class RulesAiClient(IHttpClientFactory httpClientFactory, IOptio
 /// <param name="Found">False when the rulebook doesn't settle it.</param>
 /// <param name="Sources">Where in the rulebook (page, section).</param>
 internal sealed record RuleAnswer(string Answer, bool Found, IReadOnlyList<(int? Page, string? Section)> Sources);
+
+/// <summary>
+/// The request: the instructions, then the PDF and the question together. The PDF is encoded while it's sent, a piece at
+/// a time: a 30 MB rulebook as one JSON string takes more memory than the container has.
+/// </summary>
+internal sealed class QuestionContent : HttpContent
+{
+    // A multiple of 3, so that the pieces join into one valid base64 text.
+    private const int Piece = 48 * 1024;
+    private const string Mark = "@@PDF@@";
+
+    private readonly byte[] _before;
+    private readonly byte[] _pdf;
+    private readonly byte[] _after;
+
+    /// <summary>Initializes a new instance of the <see cref="QuestionContent"/> class.</summary>
+    /// <param name="model">The model.</param>
+    /// <param name="system">The instructions.</param>
+    /// <param name="pdf">The rulebook.</param>
+    /// <param name="question">The question.</param>
+    public QuestionContent(string model, string system, byte[] pdf, string question)
+    {
+        // The PDF goes first in the JSON, so that nothing written by a person comes before the mark.
+        var json = JsonSerializer.Serialize(new
+        {
+            model,
+            messages = new object[]
+            {
+                new
+                {
+                    role = "user",
+                    content = new object[]
+                    {
+                        new { type = "file", file = new { filename = "rulebook.pdf", file_data = "data:application/pdf;base64," + Mark } },
+                        new { type = "text", text = question },
+                    },
+                },
+                new { role = "system", content = system },
+            },
+        });
+        var at = json.IndexOf(Mark, StringComparison.Ordinal);
+        _before = Encoding.UTF8.GetBytes(json[..at]);
+        _after = Encoding.UTF8.GetBytes(json[(at + Mark.Length)..]);
+        _pdf = pdf;
+        Headers.ContentType = new MediaTypeHeaderValue("application/json") { CharSet = "utf-8" };
+    }
+
+    /// <inheritdoc />
+    protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context)
+    {
+        await stream.WriteAsync(_before);
+        var text = new byte[Base64.GetMaxEncodedToUtf8Length(Piece)];
+        for (var at = 0; at < _pdf.Length; at += Piece)
+        {
+            Base64.EncodeToUtf8(_pdf.AsSpan(at, Math.Min(Piece, _pdf.Length - at)), text, out _, out var written);
+            await stream.WriteAsync(text.AsMemory(0, written));
+        }
+
+        await stream.WriteAsync(_after);
+    }
+
+    /// <inheritdoc />
+    protected override bool TryComputeLength(out long length)
+    {
+        length = _before.Length + ((_pdf.Length + 2L) / 3 * 4) + _after.Length;
+        return true;
+    }
+}
