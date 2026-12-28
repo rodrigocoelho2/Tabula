@@ -32,21 +32,6 @@ public sealed class TabulaOptions
     public string AiLanguage { get; set; } = string.Empty;
 
     /// <summary>
-    /// Gets or sets who may use the AI: user names separated by commas. Empty: nobody, because
-    /// the answers come from the owner's own Claude plan, which is for one person.
-    /// </summary>
-    public string AiOnlyFor { get; set; } = string.Empty;
-
-    /// <summary>Whether an account may use the AI.</summary>
-    /// <param name="userName">The account's user name.</param>
-    /// <returns>True when it may.</returns>
-    public bool AiAllows(string? userName)
-    {
-        var names = (AiOnlyFor ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        return names.Contains((userName ?? string.Empty).Trim(), StringComparer.OrdinalIgnoreCase);
-    }
-
-    /// <summary>
     /// Gets or sets a BoardGameGeek application token (https://boardgamegeek.com/applications), for searching BGG and
     /// filling a game in from it (players, length, weight, picture). Empty: games come from the starter shelf or by hand.
     /// Never commit a real value.

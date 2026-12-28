@@ -57,14 +57,6 @@ public sealed class RulesAiTests
     }
 
     [Fact]
-    public void OnlyTheAccountsNamed()
-    {
-        Assert.False(new Tabula.WebApi.Features.TabulaOptions().AiAllows("rodas"));
-        Assert.True(new Tabula.WebApi.Features.TabulaOptions { AiOnlyFor = "ana, Rodas" }.AiAllows("rodas"));
-        Assert.False(new Tabula.WebApi.Features.TabulaOptions { AiOnlyFor = "Rodas" }.AiAllows(null));
-    }
-
-    [Fact]
     public void OnlyPdfs()
     {
         Assert.True(RulesService.IsPdf("%PDF-1.7\n..."u8.ToArray()));

@@ -54,9 +54,8 @@ services:
     environment:
       ConnectionStrings__Tabula: "Server=${SQL_SERVER:-shared-sql},1433;Database=Tabula;User Id=tabula;Password=${SQL_APP_PASSWORD};TrustServerCertificate=True"
       Tabula__ApiKey: ${TABULA_API_KEY:?Set TABULA_API_KEY in .env}
-      # The rules assistant: the key of the claude-cli container (on sql-net), and who may use it. Empty: off.
+      # The rules assistant: the key of the claude-cli container (on sql-net). Empty: off.
       Tabula__AiApiKey: ${TABULA_AI_API_KEY:-}
-      Tabula__AiOnlyFor: ${TABULA_AI_ONLY_FOR:-}
       Tabula__AiModel: ${TABULA_AI_MODEL:-}
       # The language the answers are written in (empty: the language of the question).
       Tabula__AiLanguage: ${TABULA_AI_LANGUAGE:-}

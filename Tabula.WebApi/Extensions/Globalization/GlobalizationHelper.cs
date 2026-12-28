@@ -65,7 +65,7 @@ internal sealed class GlobalizationHelper : IGlobalizationHelper
         [nameof(TranslationKeys.ColorInvalid)] = "tem de ser uma cor #RRGGBB.",
         [nameof(TranslationKeys.RulebookInvalid)] = "O livro de regras tem de ser um PDF até {0} MB.",
         [nameof(TranslationKeys.RulebookMissing)] = "Este jogo ainda não tem livro de regras. Carrega o PDF primeiro.",
-        [nameof(TranslationKeys.AiOff)] = "O assistente de regras está desligado para esta conta.",
+        [nameof(TranslationKeys.AiOff)] = "O assistente de regras está desligado.",
         [nameof(TranslationKeys.AiUnreachable)] = "A Claude não respondeu ({0}). Tenta outra vez daqui a pouco.",
         [nameof(TranslationKeys.BggOff)] = "O BoardGameGeek está desligado: põe um token em BGG_TOKEN no .env.",
         [nameof(TranslationKeys.BggUnreachable)] = "O BoardGameGeek não respondeu ({0}). Tenta outra vez daqui a pouco, ou adiciona o jogo à mão.",

@@ -17,7 +17,7 @@ public sealed class RulesThreadDTO
 
     public DateTime? RulebookUploadedAt { get; set; }
 
-    /// <summary>Gets or sets a value indicating whether the assistant is on for this account.</summary>
+    /// <summary>Gets or sets a value indicating whether the assistant is on.</summary>
     public bool AiEnabled { get; set; }
 
     public List<RuleQuestionDTO> Questions { get; set; } = [];

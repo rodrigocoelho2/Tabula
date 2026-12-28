@@ -89,7 +89,7 @@ public enum TranslationKeys
     /// <summary>No rulebook uploaded for that game.</summary>
     RulebookMissing,
 
-    /// <summary>The AI isn't configured (or not for this account).</summary>
+    /// <summary>The AI isn't configured.</summary>
     AiOff,
 
     /// <summary>The AI provider can't be reached or refused.</summary>

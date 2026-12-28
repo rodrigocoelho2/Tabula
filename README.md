@@ -190,7 +190,7 @@ Server, set `SQL_SERVER` in `.env` to its container name (on `sql-net`) and run
 ## The rules referee (Claude)
 
 Claude answers through the `claude-cli` container on `sql-net`: the Claude Code CLI, signed in with my own Claude plan,
-behind a small chat API. It's for one person, so it only answers the account in `TABULA_AI_ONLY_FOR`. Set
+behind a small chat API. That plan is for one person: close the registration (`TABULA_ALLOW_REGISTRATION=false`). Set
 `TABULA_AI_API_KEY` to that container's key. The model is the newest Sonnet unless `TABULA_AI_MODEL` says otherwise.
 
 - Rulebooks are stored in the database (one PDF per game, up to `TABULA_RULEBOOK_MB`, 40 MB by default) and only leave

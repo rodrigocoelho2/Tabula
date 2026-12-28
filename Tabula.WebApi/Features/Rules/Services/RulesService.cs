@@ -7,7 +7,6 @@ using Tabula.WebApi.Features.Games.Repositories;
 using Tabula.WebApi.Features.Rules.Models.DTOs;
 using Tabula.WebApi.Features.Rules.Models.Entities;
 using Tabula.WebApi.Features.Rules.Repositories;
-using Tabula.WebApi.Features.Users.Repositories;
 
 namespace Tabula.WebApi.Features.Rules.Services;
 
@@ -32,7 +31,6 @@ internal sealed class RulesService(
     IRuleRepository ruleRepository,
     IGameRepository gameRepository,
     RulesAiClient rulesAi,
-    IUserRepository userRepository,
     IGlobalizationHelper globalizationHelper,
     IOptions<TabulaOptions> options,
     ILogger<RulesService> logger) : IRulesService
@@ -57,7 +55,7 @@ internal sealed class RulesService(
             RulebookName = rulebook?.FileName,
             RulebookBytes = rulebook?.SizeBytes ?? 0,
             RulebookUploadedAt = rulebook is null ? null : DateTime.SpecifyKind(rulebook.UploadedAt, DateTimeKind.Utc),
-            AiEnabled = await AiEnabledAsync(user),
+            AiEnabled = rulesAi.Enabled,
             Questions = [.. questions.Select(ToDTO)],
         });
     }
@@ -80,7 +78,7 @@ internal sealed class RulesService(
             return (await ProblemsAsync<RuleQuestionDTO>()).AddError("Question", (await globalizationHelper.ValidationErrorAsync("Question", nameof(TranslationKeys.TooLong), MaxQuestion)).Message);
         }
 
-        if (!await AiEnabledAsync(user))
+        if (!rulesAi.Enabled)
         {
             return (await ProblemsAsync<RuleQuestionDTO>()).AddError(string.Empty, await globalizationHelper.TranslateAsync(nameof(TranslationKeys.AiOff)));
         }
@@ -122,10 +120,6 @@ internal sealed class RulesService(
             AskedAt = DateTime.UtcNow,
         });
     }
-
-    /// <summary>The assistant is set up, and this account may use it.</summary>
-    private async Task<bool> AiEnabledAsync(Guid user) =>
-        rulesAi.Enabled && options.Value.AiAllows((await userRepository.GetAsync(user))?.Username);
 
     public async Task<ServiceApiResponse<RulesThreadDTO>> UploadAsync(RulebookUploadRequest item)
     {
