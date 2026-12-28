@@ -194,7 +194,8 @@ behind a small chat API. It's for one person, so it only answers the account in 
 `TABULA_AI_API_KEY` to that container's key. The model is the newest Sonnet unless `TABULA_AI_MODEL` says otherwise.
 
 - Rulebooks are stored in the database (one PDF per game, up to `TABULA_RULEBOOK_MB`, 40 MB by default) and only leave
-  the server when you ask. Claude reads PDFs up to 22 MB.
+  the server when you ask. Over 22 MB, the container makes the
+  pictures smaller first (Claude takes 32 MB with a question).
 - Answers come back as JSON (answer, whether the rulebook settled it, page and section) and are kept with the
   question, so the thread is there next time.
 - Without a key, rulebooks can still be uploaded and read; the chat waits for the key.

@@ -17,9 +17,6 @@ internal sealed class RulesAiClient(IHttpClientFactory httpClientFactory, IOptio
     /// <summary>The name of the HTTP client.</summary>
     public const string HttpClientName = "rules-ai";
 
-    /// <summary>The largest PDF Claude takes with a question (32 MB once encoded, with room to spare).</summary>
-    internal const int PdfLimit = 22 * 1024 * 1024;
-
     /// <summary>Gets a value indicating whether a key is set.</summary>
     public bool Enabled => options.Value.HasAi;
 
@@ -39,11 +36,6 @@ internal sealed class RulesAiClient(IHttpClientFactory httpClientFactory, IOptio
         IReadOnlyList<(string Question, string Answer)> earlier,
         CancellationToken cancellationToken)
     {
-        if (pdf.Length > PdfLimit)
-        {
-            throw new HttpRequestException($"o PDF tem mais de {PdfLimit / 1024 / 1024} MB");
-        }
-
         var settings = options.Value;
         using var request = new HttpRequestMessage(HttpMethod.Post, settings.AiBaseUrl.Trim().TrimEnd('/') + "/chat/completions")
         {
