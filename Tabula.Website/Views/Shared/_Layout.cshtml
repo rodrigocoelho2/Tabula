@@ -18,7 +18,7 @@
     <meta name="apple-mobile-web-app-title" content="Tabula" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <link rel="icon" href="~/img/tabula.svg" type="image/svg+xml" />
     <link rel="icon" href="~/img/favicon-32.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="~/img/apple-touch-icon.png" />
@@ -38,6 +38,7 @@
     @await RenderSectionAsync("Head", required: false)
 </head>
 <body>
+    <div class="edge-strip" aria-hidden="true"></div>
     @RenderBody()
     <script src="~/js/app.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
