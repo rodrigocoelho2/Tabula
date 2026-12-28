@@ -236,3 +236,6 @@
     .term .t { max-width: none; }
     .tape-track { animation-duration: 180s !important; animation-iteration-count: infinite !important; }
 }
+
+/* ---------- Phone edges on the public pages (--edge-top is in the main stylesheet) ---------- */
+@media (max-width: 899px) { .lp-top { padding-top: var(--edge-top); } }
